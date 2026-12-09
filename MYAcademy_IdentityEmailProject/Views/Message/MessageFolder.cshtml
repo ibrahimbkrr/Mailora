@@ -1,0 +1,73 @@
+@model List<MYAcademy_IdentityEmailProject.Entities.MessageUserState>
+@using System.Globalization
+@{
+    Layout = "~/Views/MessageLayout/Index.cshtml";
+    bool trash = (bool)ViewBag.IsTrash;
+    string title = trash ? "Çöp Kutusu" : "Yıldızlı Mesajlar";
+    string action = trash ? "Trash" : "Starred";
+    string userId = (string)ViewBag.UserId;
+    int page = (int)ViewBag.Page;
+    int pages = (int)ViewBag.Pages;
+    ViewData["Title"] = title;
+    ViewData["ActiveMenu"] = trash ? "trash" : "starred";
+    var tr = CultureInfo.GetCultureInfo("tr-TR");
+}
+<style>
+    .mf-page { padding:24px; width:100%; min-width:0; overflow:auto; }
+    .mf-card { background:var(--card,#fff); border:1px solid #E7E5EF; border-radius:16px; padding:22px; }
+    .mf-row { border-bottom:1px solid #E7E5EF; padding:16px 0; overflow-wrap:anywhere; }
+    .mf-row summary { cursor:pointer; }
+    .mf-meta { color:var(--muted,#85899B); font-size:12px; margin-top:6px; }
+    .mf-body { white-space:pre-wrap; overflow-wrap:anywhere; background:#F8F7FC; color:#303348; padding:16px; border-radius:10px; margin:12px 0; }
+    .mf-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+</style>
+<section class="mf-page">
+    <div class="mf-card">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <div><h1 style="font-size:24px"><i class="bi @(trash ? "bi-trash3" : "bi-star") me-2"></i>@title</h1><div class="mf-meta">@ViewBag.Total mesaj</div></div>
+            <a asp-controller="Message" asp-action="Inbox" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i> Gelen Kutusu</a>
+        </div>
+        @if (TempData["MessageSuccess"] is string success)
+        { <div class="alert alert-success" role="status">@success</div> }
+        @if (trash)
+        { <p class="mf-meta">Geri yüklenen mesajlar önceki kutularına döner. Kalıcı silme yalnızca sizin kopyanızı etkiler.</p> }
+        @if (Model.Count == 0)
+        { <div class="text-center py-5"><i class="bi @(trash ? "bi-trash3" : "bi-star") fs-2"></i><h6 class="mt-3">@(trash ? "Çöp kutunuz boş" : "Yıldızlı mesajınız yok")</h6></div> }
+        @foreach (var state in Model)
+        {
+            var m = state.Message;
+            bool sent = m.SenderId == userId;
+            <details class="mf-row">
+                <summary>
+                    <strong>@m.Subject</strong>
+                    <div class="mf-meta">@(sent ? "Alıcı: " + m.ReceiverEmail : "Gönderen: " + m.SenderEmail) · @(m.SentDate?.ToString("dd MMM yyyy HH:mm", tr) ?? "—") · @m.Category?.CategoryName</div>
+                    @if (trash && state.DeletedDate.HasValue)
+                    { <div class="mf-meta">Silinme: @state.DeletedDate.Value.ToString("dd MMM yyyy HH:mm", tr)</div> }
+                </summary>
+                <div class="mf-body">@m.MessageBody</div>
+                <form asp-controller="Message" asp-action="FolderAction" method="post" asp-antiforgery="true" class="mf-actions">
+                    <input type="hidden" name="id" value="@m.Id" />
+                    @if (trash)
+                    {
+                        <button type="submit" name="operation" value="restore" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-counterclockwise"></i> Geri Yükle</button>
+                        <button type="submit" name="operation" value="permanent" class="btn btn-sm btn-outline-danger" onclick="return confirm('Mesaj kendi hesabınızdan kalıcı olarak silinsin mi?');"><i class="bi bi-trash3"></i> Kalıcı Sil</button>
+                    }
+                    else
+                    {
+                        <button type="submit" name="operation" value="unstar" class="btn btn-sm btn-outline-secondary"><i class="bi bi-star-fill"></i> Yıldızı Kaldır</button>
+                        <button type="submit" name="operation" value="delete" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash3"></i> Çöp Kutusuna Taşı</button>
+                    }
+                </form>
+            </details>
+        }
+        <div class="d-flex align-items-center justify-content-between mt-3">
+            <span class="mf-meta">Sayfa @@page / @pages</span>
+            <div class="d-flex gap-2">
+                @if (page > 1)
+                { <a asp-action="@action" asp-route-page="@(page - 1)" class="btn btn-sm btn-outline-secondary">Önceki</a> }
+                @if (page < pages)
+                { <a asp-action="@action" asp-route-page="@(page + 1)" class="btn btn-sm btn-outline-secondary">Sonraki</a> }
+            </div>
+        </div>
+    </div>
+</section>

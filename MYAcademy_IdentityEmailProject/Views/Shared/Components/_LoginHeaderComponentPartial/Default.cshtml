@@ -1,0 +1,592 @@
+﻿<meta charset="UTF-8" />
+
+<meta name="viewport"
+      content="width=device-width, initial-scale=1.0" />
+
+<title>Giriş Yap | Mailora</title>
+
+<!-- Google Fonts -->
+
+<link rel="preconnect"
+      href="https://fonts.googleapis.com" />
+
+<link rel="preconnect"
+      href="https://fonts.gstatic.com"
+      crossorigin />
+
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet" />
+
+<!-- Bootstrap Icons -->
+
+<link rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+
+<style>
+
+    /* ==========================================
+           1. RENK PALETİ
+           ========================================== */
+
+    :root {
+        --bg: #F8F7FC;
+        --card: #FFFFFF;
+        --text: #303348;
+        --muted: #85899B;
+        --border: #E7E5EF;
+        --primary: #8B7FD6;
+        --primary-dark: #7467C7;
+        --lavender: #F1EEFC;
+        --mint: #E6F6EE;
+        --success: #29966F;
+        --rose: #FDECF1;
+        --danger: #C2476B;
+        --peach: #FFF0E5;
+        --blue: #EAF2FF;
+        --shadow: 0 20px 60px rgba(73, 62, 120, .09);
+    }
+
+
+    /* ==========================================
+           2. GENEL SAYFA AYARLARI
+           ========================================== */
+
+    * {
+        box-sizing: border-box;
+    }
+
+    html {
+        min-height: 100%;
+    }
+
+    body {
+        min-height: 100vh;
+        margin: 0;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        color: var(--text);
+        background: var(--bg);
+    }
+
+    button,
+    input {
+        font-family: inherit;
+    }
+
+    a {
+        color: var(--primary-dark);
+        text-decoration: none;
+        transition: color .2s;
+    }
+
+        a:hover {
+            color: var(--primary);
+        }
+
+    [hidden] {
+        display: none !important;
+    }
+
+
+    /* ==========================================
+           3. ARKA PLAN
+           ========================================== */
+
+    .auth-bg {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        pointer-events: none;
+        z-index: 0;
+    }
+
+        .auth-bg span {
+            position: absolute;
+            display: block;
+            border-radius: 50%;
+            filter: blur(90px);
+            opacity: .65;
+        }
+
+        .auth-bg .g1 {
+            width: 420px;
+            height: 420px;
+            background: #E4DDFB;
+            top: -140px;
+            left: -120px;
+        }
+
+        .auth-bg .g2 {
+            width: 380px;
+            height: 380px;
+            background: #DDF3E9;
+            right: -120px;
+            bottom: -130px;
+        }
+
+        .auth-bg .g3 {
+            width: 320px;
+            height: 320px;
+            background: #FBE3ED;
+            top: 35%;
+            right: 8%;
+            opacity: .35;
+        }
+
+
+    /* ==========================================
+           4. SAYFA YAPISI
+           ========================================== */
+
+    .page {
+        position: relative;
+        z-index: 1;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 32px 20px;
+    }
+
+
+    /* ==========================================
+           5. MARKA ALANI
+           ========================================== */
+
+    .brand {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 11px;
+        margin-bottom: 26px;
+        color: var(--text);
+        font-size: 26px;
+        font-weight: 800;
+        letter-spacing: -1px;
+    }
+
+    .brand-logo {
+        width: 46px;
+        height: 46px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--primary);
+        color: white;
+        border-radius: 15px;
+        font-size: 23px;
+        box-shadow: 0 8px 20px rgba(139, 127, 214, .25);
+    }
+
+
+    /* ==========================================
+           6. GİRİŞ KARTI
+           ========================================== */
+
+    .card-x {
+        width: 100%;
+        max-width: 470px;
+        padding: 36px;
+        background: var(--card);
+        border: 1px solid rgba(231, 229, 239, .8);
+        border-radius: 26px;
+        box-shadow: var(--shadow);
+        animation: cardEnter .4s ease;
+    }
+
+    @@keyframes cardEnter {
+
+        from {
+            opacity: 0;
+            transform: translateY(12px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+
+    /* ==========================================
+           7. BAŞLIK ALANI
+           ========================================== */
+
+    .login-icon {
+        width: 68px;
+        height: 68px;
+        margin: 0 auto 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--lavender);
+        color: var(--primary);
+        border-radius: 22px;
+        font-size: 30px;
+    }
+
+    .card-x h1 {
+        margin: 0;
+        font-size: 25px;
+        font-weight: 800;
+        letter-spacing: -.8px;
+        text-align: center;
+    }
+
+    .sub {
+        margin: 10px 0 26px;
+        font-size: 13px;
+        line-height: 1.7;
+        color: var(--muted);
+        text-align: center;
+    }
+
+
+    /* ==========================================
+           8. FORM ALANLARI
+           ========================================== */
+
+    .form-group {
+        margin-bottom: 18px;
+    }
+
+    .form-label {
+        display: block;
+        margin-bottom: 8px;
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--text);
+    }
+
+    .input-wrap {
+        position: relative;
+        display: flex;
+        align-items: center;
+    }
+
+    .input-icon {
+        position: absolute;
+        left: 15px;
+        color: var(--muted);
+        font-size: 17px;
+        pointer-events: none;
+    }
+
+    .form-input {
+        width: 100%;
+        height: 50px;
+        padding: 0 44px;
+        border: 1.5px solid var(--border);
+        border-radius: 13px;
+        background: var(--bg);
+        color: var(--text);
+        font-size: 13px;
+        outline: none;
+        transition: all .2s ease;
+    }
+
+        .form-input::placeholder {
+            color: #A1A2B1;
+        }
+
+        .form-input:focus {
+            background: white;
+            border-color: #BFB6EE;
+            box-shadow: 0 0 0 4px rgba(139, 127, 214, .12);
+        }
+
+
+    /* ==========================================
+           9. ŞİFRE GÖSTERME BUTONU
+           ========================================== */
+
+    .password-toggle {
+        position: absolute;
+        right: 13px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 5px;
+        border: none;
+        background: transparent;
+        color: var(--muted);
+        cursor: pointer;
+        font-size: 17px;
+    }
+
+        .password-toggle:hover {
+            color: var(--primary);
+        }
+
+
+    /* ==========================================
+           10. BENİ HATIRLA / ŞİFREMİ UNUTTUM
+           ========================================== */
+
+    .form-options {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin: 4px 0 22px;
+        font-size: 12px;
+    }
+
+    .remember-me {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+        .remember-me input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            margin: 0;
+            accent-color: var(--primary);
+            cursor: pointer;
+        }
+
+        .remember-me label {
+            color: var(--muted);
+            cursor: pointer;
+            user-select: none;
+        }
+
+    .forgot-password {
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+
+    /* ==========================================
+           11. GİRİŞ BUTONU
+           ========================================== */
+
+    .btn-primary-x {
+        width: 100%;
+        height: 50px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        border: none;
+        border-radius: 13px;
+        background: var(--primary);
+        color: white;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all .2s ease;
+    }
+
+        .btn-primary-x:hover:not(:disabled) {
+            background: var(--primary-dark);
+            transform: translateY(-1px);
+            box-shadow: 0 8px 20px rgba(139, 127, 214, .25);
+        }
+
+        .btn-primary-x:disabled {
+            opacity: .55;
+            cursor: not-allowed;
+        }
+
+
+    /* ==========================================
+           12. VALIDASYON MESAJLARI
+           ========================================== */
+
+    .server-validation {
+        display: block;
+        color: var(--danger);
+        font-size: 12px;
+        line-height: 1.5;
+        margin-top: 6px;
+    }
+
+    .field-validation-valid,
+    .validation-summary-valid {
+        display: none;
+    }
+
+    .input-validation-error {
+        border-color: #EFAFC3;
+        background: #FFF8FA;
+    }
+
+    .server-summary {
+        margin-bottom: 18px;
+        padding: 12px 14px;
+        background: var(--rose);
+        color: var(--danger);
+        border-radius: 12px;
+        font-size: 12px;
+        line-height: 1.7;
+    }
+
+        .server-summary ul {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+
+
+    /* ==========================================
+           13. BAŞARI VE BİLGİLENDİRME MESAJLARI
+           ========================================== */
+
+    .verification-success,
+    .verification-info {
+        display: flex;
+        align-items: flex-start;
+        gap: 9px;
+        padding: 13px 14px;
+        margin-bottom: 20px;
+        border-radius: 12px;
+        font-size: 12px;
+        line-height: 1.7;
+    }
+
+    .verification-success {
+        background: var(--mint);
+        color: var(--success);
+    }
+
+    .verification-info {
+        background: var(--blue);
+        color: #4A7CC2;
+    }
+
+        .verification-success i,
+        .verification-info i {
+            flex-shrink: 0;
+            font-size: 16px;
+        }
+
+
+    /* ==========================================
+           14. ALT BAĞLANTILAR
+           ========================================== */
+
+    .card-foot {
+        margin-top: 25px;
+        padding-top: 22px;
+        border-top: 1px solid var(--border);
+        text-align: center;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.8;
+    }
+
+        .card-foot a {
+            font-weight: 700;
+        }
+
+    .verify-email-link {
+        display: block;
+        margin-top: 10px;
+        font-size: 12px;
+        text-align: center;
+    }
+
+    .page-foot {
+        margin-top: 24px;
+        color: var(--muted);
+        font-size: 11px;
+        text-align: center;
+    }
+
+
+    /* ==========================================
+           15. LOADING ANİMASYONU
+           ========================================== */
+
+    .spinner-sm {
+        display: inline-block;
+        width: 17px;
+        height: 17px;
+        border: 2px solid rgba(255, 255, 255, .4);
+        border-top-color: white;
+        border-radius: 50%;
+        animation: spin .7s linear infinite;
+    }
+
+    @@keyframes spin {
+
+        to {
+            transform: rotate(360deg);
+        }
+    }
+
+
+    /* ==========================================
+           16. TOAST ALANI
+           ========================================== */
+
+    .toast-stack {
+        position: fixed;
+        z-index: 100;
+        top: 20px;
+        right: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+
+    /* ==========================================
+           17. KLAVYE ERİŞİLEBİLİRLİĞİ
+           ========================================== */
+
+    button:focus-visible,
+    a:focus-visible,
+    input[type="checkbox"]:focus-visible {
+        outline: 3px solid #BFB6EE;
+        outline-offset: 3px;
+    }
+
+
+    /* ==========================================
+           18. RESPONSIVE TASARIM
+           ========================================== */
+
+    @@media (max-width: 576px) {
+
+        .page {
+            padding: 24px 16px;
+        }
+
+        .card-x {
+            padding: 26px 22px;
+            border-radius: 22px;
+        }
+
+            .card-x h1 {
+                font-size: 22px;
+            }
+
+        .brand {
+            font-size: 23px;
+            margin-bottom: 22px;
+        }
+
+        .form-input {
+            font-size: 16px;
+        }
+
+        .page-foot {
+            font-size: 10px;
+        }
+    }
+
+    @@media (prefers-reduced-motion: reduce) {
+
+        *,
+        *::before,
+        *::after {
+            animation-duration: .01ms !important;
+            transition-duration: .01ms !important;
+        }
+    }
+
+</style>

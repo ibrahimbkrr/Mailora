@@ -1,0 +1,201 @@
+﻿@model MYAcademy_IdentityEmailProject.Models.UserLoginViewModel
+
+<!-- Giriş simgesi -->
+
+<div class="login-icon" aria-hidden="true">
+
+    <i class="bi bi-shield-lock"></i>
+
+</div>
+
+
+<!-- Başlık -->
+
+<h1>Tekrar Hoş Geldiniz!</h1>
+
+<p class="sub">
+    Hesabınıza giriş yaparak devam edin.
+</p>
+
+
+<!-- E-posta doğrulama başarı mesajı -->
+@if (TempData["ConfirmEmailSuccess"] is string successMessage)
+{
+    <div class="verification-success" role="status">
+
+        <i class="bi bi-check-circle-fill"></i>
+
+        <span>@successMessage</span>
+
+    </div>
+}
+
+
+<!-- Giriş formu -->
+
+<form id="loginForm"
+      asp-controller="Login"
+      asp-action="SignIn"
+      asp-antiforgery="true"
+      method="post">
+
+
+    <!-- Genel hata mesajları -->
+
+    <div asp-validation-summary="ModelOnly"
+         class="server-summary"
+         role="alert">
+    </div>
+
+
+    <!-- Kullanıcı adı veya e-posta -->
+
+    <div class="form-group">
+
+        <label asp-for="Username"
+               for="username"
+               class="form-label">
+            Kullanıcı Adı veya E-posta
+        </label>
+
+        <div class="input-wrap">
+
+            <i class="bi bi-person input-icon"
+               aria-hidden="true">
+            </i>
+
+            <input asp-for="Username"
+                   type="text"
+                   id="username"
+                   class="form-input"
+                   placeholder="Kullanıcı adı veya e-posta"
+                   autocomplete="username"
+                   maxlength="256"
+                   required />
+
+        </div>
+
+        <span asp-validation-for="Username"
+              class="server-validation">
+        </span>
+
+    </div>
+
+
+    <!-- Şifre alanı -->
+
+    <div class="form-group">
+
+        <label asp-for="Password"
+               for="password"
+               class="form-label">
+            Şifre
+        </label>
+
+        <div class="input-wrap">
+
+            <i class="bi bi-lock input-icon"
+               aria-hidden="true">
+            </i>
+
+            <input asp-for="Password"
+                   type="password"
+                   id="password"
+                   class="form-input"
+                   placeholder="Şifrenizi giriniz"
+                   autocomplete="current-password"
+                   maxlength="128"
+                   required />
+
+            <button type="button"
+                    class="password-toggle"
+                    id="togglePassword"
+                    aria-label="Şifreyi göster"
+                    aria-pressed="false"
+                    hidden>
+
+                <i class="bi bi-eye"
+                   id="passwordIcon">
+                </i>
+
+            </button>
+
+        </div>
+
+        <span asp-validation-for="Password"
+              class="server-validation">
+        </span>
+
+    </div>
+
+
+    <!-- Beni hatırla ve şifremi unuttum -->
+
+    <div class="form-options">
+
+        <div class="remember-me">
+
+            <input asp-for="RememberMe"
+                   type="checkbox"
+                   id="rememberMe" />
+
+            <label asp-for="RememberMe"
+                   for="rememberMe">
+                Beni Hatırla
+            </label>
+
+        </div>
+
+        <a asp-controller="Password"
+           asp-action="ForgotPassword"
+           class="forgot-password">
+
+            Şifremi unuttum
+
+        </a>
+
+    </div>
+
+
+    <!-- Giriş butonu -->
+
+    <button type="submit"
+            class="btn-primary-x"
+            id="loginBtn">
+
+        <i class="bi bi-box-arrow-in-right"></i>
+
+        <span>Giriş Yap</span>
+
+    </button>
+
+</form>
+
+
+<!-- E-posta doğrulama bağlantısı -->
+
+<a asp-controller="ConfirmEmail"
+   asp-action="ConfirmEmail"
+   class="verify-email-link">
+
+    <i class="bi bi-envelope-check"></i>
+
+    E-posta adresinizi doğrulayın
+
+</a>
+
+
+<!-- Kayıt ol bağlantısı -->
+
+<div class="card-foot">
+
+    Henüz hesabınız yok mu?
+
+    <a asp-controller="Register"
+       asp-action="SignUp">
+
+        Kayıt Ol
+
+    </a>
+
+</div>

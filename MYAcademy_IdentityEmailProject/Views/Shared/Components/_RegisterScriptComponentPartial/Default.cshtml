@@ -1,0 +1,940 @@
+﻿<script>
+    /* =========================================================
+       MAILORA — REGISTER
+       ASP.NET Core Identity ile gerçek kayıt işlemleri
+       ========================================================= */
+
+    const $ = (s, r = document) => r.querySelector(s);
+    const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+    const EMAIL_RE = /^[^\s@@<>()[\],;:"]+@@[^\s@@<>()[\],;:"]+\.[a-z]{2,}$/i;
+
+
+    /* ---------- Şifre kuralları ---------- */
+
+    const PW_RULES = [
+        {
+            id: 'len',
+            text: 'En az 8, en fazla 128 karakter',
+            test: v => v.length >= 8 && v.length <= 128
+        },
+        {
+            id: 'upper',
+            text: 'En az bir büyük harf (A-Z)',
+            test: v => /[A-Z]/.test(v)
+        },
+        {
+            id: 'lower',
+            text: 'En az bir küçük harf (a-z)',
+            test: v => /[a-z]/.test(v)
+        },
+        {
+            id: 'digit',
+            text: 'En az bir rakam',
+            test: v => /[0-9]/.test(v)
+        },
+        {
+            id: 'special',
+            text: 'En az bir özel karakter',
+            test: v => /[^A-Za-z0-9]/.test(v)
+        },
+        {
+            id: 'match',
+            text: 'Şifreler eşleşiyor',
+            test: (v, c) => !!v && v === c
+        }
+    ];
+
+
+    /* ---------- Şifre gücü seviyeleri ---------- */
+
+    const LEVELS = [
+        { t: '—', c: 'var(--muted)' },
+        { t: 'Zayıf', c: '#C2476B' },
+        { t: 'Orta', c: '#C8774A' },
+        { t: 'İyi', c: 'var(--accent-dark)' },
+        { t: 'Güçlü', c: '#3E9A77' }
+    ];
+
+
+    /* ---------- Form değişkenleri ---------- */
+
+    const form = $('#registerForm');
+
+    const val = id => $('#' + id).value;
+
+    const touched = new Set();
+
+
+    /* ---------- Toast mesajları ---------- */
+
+    function toast(
+        title,
+        text = '',
+        type = 'info',
+        icon = 'bi-info-circle'
+    ) {
+        const stack = $('#toastStack');
+
+        if (!stack) return;
+
+        const el = document.createElement('div');
+
+        el.className = `m-toast ${type}`;
+
+        const iconWrap = document.createElement('span');
+        iconWrap.className = 'ti';
+
+        const iconElement = document.createElement('i');
+        iconElement.className = `bi ${icon}`;
+
+        iconWrap.appendChild(iconElement);
+
+        const content = document.createElement('span');
+
+        const titleElement = document.createElement('b');
+        titleElement.textContent = title;
+
+        content.appendChild(titleElement);
+        content.appendChild(document.createTextNode(text));
+
+        el.appendChild(iconWrap);
+        el.appendChild(content);
+
+        stack.appendChild(el);
+
+        setTimeout(() => {
+
+            el.classList.add('out');
+
+            setTimeout(() => el.remove(), 250);
+
+        }, 3600);
+    }
+
+
+    /* ---------- Alan doğrulama ---------- */
+
+    function validate(key) {
+
+        const v = val(key).trim();
+
+        switch (key) {
+
+            /* Ad ve soyad */
+
+            case 'firstName':
+            case 'lastName': {
+
+                const label =
+                    key === 'firstName' ? 'Ad' : 'Soyad';
+
+                if (!v)
+                    return `${label} alanı zorunludur.`;
+
+                if (v.length < 2 || v.length > 50)
+                    return `${label} 2 ile 50 karakter arasında olmalıdır.`;
+
+                if (!/^[\p{L}\s'-]+$/u.test(v))
+                    return `${label} yalnızca harflerden oluşmalıdır.`;
+
+                return '';
+            }
+
+
+            /* Kullanıcı adı */
+
+            case 'userName':
+
+                if (!v)
+                    return 'Kullanıcı adı zorunludur.';
+
+                if (v.length < 3 || v.length > 30)
+                    return 'Kullanıcı adı 3 ile 30 karakter arasında olmalıdır.';
+
+                if (!/^[a-zA-Z0-9._-]+$/.test(v))
+                    return 'Türkçe karakter, boşluk veya özel simge kullanılamaz.';
+
+                if (/^[._-]|[._-]$/.test(v))
+                    return 'Kullanıcı adı nokta, tire veya alt çizgi ile başlayıp bitemez.';
+
+                return '';
+
+
+            /* E-posta */
+
+            case 'email':
+
+                if (!v)
+                    return 'Email alanı zorunludur.';
+
+                if (v.length > 256)
+                    return 'Email adresi en fazla 256 karakter olabilir.';
+
+                if (!EMAIL_RE.test(v))
+                    return 'Geçerli bir email adresi girin.';
+
+                return '';
+
+
+            /* Şifre */
+
+            case 'password': {
+
+                const raw = val('password');
+
+                if (!raw)
+                    return 'Şifre alanı zorunludur.';
+
+                const miss = PW_RULES
+                    .slice(0, 5)
+                    .filter(r => !r.test(raw));
+
+                if (miss.length) {
+
+                    return `Şifre şu kuralları karşılamalı: ${
+                        miss.map(
+                            r => r.text.toLocaleLowerCase('tr-TR')
+                        ).join(', ')
+                    }.`;
+                }
+
+                return '';
+            }
+
+
+            /* Şifre tekrar */
+
+            case 'confirmPassword': {
+
+                const raw = val('confirmPassword');
+
+                if (!raw)
+                    return 'Şifre tekrarı zorunludur.';
+
+                if (raw !== val('password'))
+                    return 'Şifreler eşleşmiyor.';
+
+                return '';
+            }
+        }
+
+        return '';
+    }
+
+
+    /* ---------- Başarılı doğrulama mesajları ---------- */
+
+    const SUCCESS_MSG = {
+        confirmPassword: 'Şifreler eşleşiyor.'
+    };
+
+
+    /* ---------- Alan görünümünü güncelle ---------- */
+
+    function paint(key, { shake = false } = {}) {
+
+        const field = $(`[data-field="${key}"]`);
+
+        const msg = $('.msg', field);
+
+        const err = validate(key);
+
+        field.classList.remove('is-checking');
+
+        field.classList.toggle(
+            'is-invalid',
+            !!err
+        );
+
+        field.classList.toggle(
+            'is-valid',
+            !err && key !== 'userName'
+        );
+
+        msg.textContent =
+            err || (SUCCESS_MSG[key] || '');
+
+        $('#' + key).setAttribute(
+            'aria-invalid',
+            err ? 'true' : 'false'
+        );
+
+        if (err && shake) {
+
+            field.classList.remove('shake');
+
+            void field.offsetWidth;
+
+            field.classList.add('shake');
+        }
+
+        return !err;
+    }
+
+
+    /* ---------- Şifre kurallarını oluştur ---------- */
+
+    function renderRules() {
+
+        $('#rules').innerHTML = PW_RULES.map(r => `
+
+            <li data-rule="${r.id}">
+
+                <i class="bi bi-circle"></i>
+
+                ${r.text}
+
+            </li>
+
+        `).join('');
+    }
+
+
+    /* ---------- Şifre gücünü güncelle ---------- */
+
+    function updatePasswordUi() {
+
+        const v = val('password');
+
+        const c = val('confirmPassword');
+
+        PW_RULES.forEach(r => {
+
+            const li = $(`[data-rule="${r.id}"]`);
+
+            const ok = r.test(v, c);
+
+            li.classList.toggle('ok', ok);
+
+            $('i', li).className = ok
+                ? 'bi bi-check-circle-fill'
+                : 'bi bi-circle';
+        });
+
+        const passed = PW_RULES
+            .slice(0, 5)
+            .filter(r => r.test(v))
+            .length;
+
+        const level = !v
+            ? 0
+            : passed <= 2
+                ? 1
+                : passed === 3
+                    ? 2
+                    : passed === 4
+                        ? 3
+                        : 4;
+
+        $('#strength').dataset.level = level;
+
+        $('#strengthText').textContent =
+            LEVELS[level].t;
+
+        $('#strengthText').style.color =
+            LEVELS[level].c;
+    }
+
+
+    /* ---------- Form alanları ---------- */
+
+    const KEYS = [
+        'firstName',
+        'lastName',
+        'userName',
+        'email',
+        'password',
+        'confirmPassword'
+    ];
+
+
+    /* ---------- Input ve Blur olayları ---------- */
+
+    KEYS.forEach(key => {
+
+        const el = $('#' + key);
+
+
+        /* Kullanıcı veri girerken */
+
+        el.addEventListener('input', () => {
+
+            if (key === 'userName') {
+
+                el.value = el.value.replace(/\s/g, '');
+            }
+
+            if (
+                key === 'password' ||
+                key === 'confirmPassword'
+            ) {
+                updatePasswordUi();
+            }
+
+            if (touched.has(key)) {
+
+                paint(key);
+            }
+
+            if (
+                key === 'password' &&
+                touched.has('confirmPassword')
+            ) {
+                paint('confirmPassword');
+            }
+
+            // Kullanıcı alanı değiştirdiğinde
+            // önceki sunucu doğrulama mesajını temizle
+
+            const serverError = $(
+                '.server-validation',
+                el.closest('.field')
+            );
+
+            if (serverError) {
+
+                serverError.textContent = '';
+
+                serverError.classList.remove(
+                    'field-validation-error'
+                );
+
+                serverError.classList.add(
+                    'field-validation-valid'
+                );
+            }
+
+            el.classList.remove(
+                'input-validation-error'
+            );
+        });
+
+
+        /* Kullanıcı alandan ayrıldığında */
+
+        el.addEventListener('blur', () => {
+
+            if (
+                !el.value &&
+                !touched.has(key)
+            ) {
+                return;
+            }
+
+            touched.add(key);
+
+            paint(key);
+        });
+
+
+        /* Caps Lock kontrolü */
+
+        if (el.type === 'password') {
+
+            const caps = $(
+                '.caps',
+                el.closest('.field')
+            );
+
+            el.addEventListener('keyup', e => {
+
+                caps.classList.toggle(
+                    'show',
+                    !!(
+                        e.getModifierState &&
+                        e.getModifierState('CapsLock')
+                    )
+                );
+            });
+
+            el.addEventListener('blur', () => {
+
+                caps.classList.remove('show');
+            });
+        }
+    });
+
+
+    /* ---------- Şifre göster / gizle ---------- */
+
+    $$('[data-eye]').forEach(btn => {
+
+        btn.addEventListener('click', () => {
+
+            const input = $('#' + btn.dataset.eye);
+
+            const show = input.type === 'password';
+
+            input.type = show
+                ? 'text'
+                : 'password';
+
+            $('i', btn).className = show
+                ? 'bi bi-eye-slash'
+                : 'bi bi-eye';
+
+            btn.title = show
+                ? 'Şifreyi gizle'
+                : 'Şifreyi göster';
+
+            btn.setAttribute(
+                'aria-label',
+                btn.title
+            );
+
+            input.focus({
+                preventScroll: true
+            });
+
+            const len = input.value.length;
+
+            try {
+
+                input.setSelectionRange(len, len);
+
+            } catch (e) {
+                // Desteklenmeyen input işlemini yok say
+            }
+        });
+    });
+
+
+    /* ---------- KVKK ve sözleşme onayı ---------- */
+
+    const terms = $('#acceptTerms');
+
+    function paintTerms(showError) {
+
+        const box = $('#termsBox');
+
+        const msg = $('#termsMsg');
+
+        box.classList.toggle(
+            'is-valid',
+            terms.checked
+        );
+
+        box.classList.toggle(
+            'is-invalid',
+            !terms.checked && showError
+        );
+
+        msg.textContent =
+            !terms.checked && showError
+                ? 'Devam etmek için KVKK ve kullanıcı sözleşmesini kabul etmelisiniz.'
+                : '';
+
+        if (!terms.checked && showError) {
+
+            box.classList.remove('shake');
+
+            void box.offsetWidth;
+
+            box.classList.add('shake');
+        }
+    }
+
+
+    terms.addEventListener('change', () => {
+
+        paintTerms(false);
+
+        const serverError = $(
+            '[data-valmsg-for="AcceptTerms"]'
+        );
+
+        if (serverError) {
+
+            serverError.textContent = '';
+
+            serverError.classList.remove(
+                'field-validation-error'
+            );
+
+            serverError.classList.add(
+                'field-validation-valid'
+            );
+        }
+    });
+
+
+    /* ---------- KVKK Modal ---------- */
+
+    const modal = $('#kvkkModal');
+
+    const body = $('#kvkkBody');
+
+    let lastFocus = null;
+
+
+    /* Modal açma */
+
+    function openKvkk() {
+
+        lastFocus = document.activeElement;
+
+        modal.classList.add('open');
+
+        modal.setAttribute(
+            'aria-hidden',
+            'false'
+        );
+
+        document.body.classList.add(
+            'modal-open-lock'
+        );
+
+        body.scrollTop = 0;
+
+        updateReadProgress();
+
+        setTimeout(() => {
+
+            $('.k-close', modal).focus();
+
+        }, 60);
+    }
+
+
+    /* Modal kapatma */
+
+    function closeKvkk() {
+
+        modal.classList.remove('open');
+
+        modal.setAttribute(
+            'aria-hidden',
+            'true'
+        );
+
+        document.body.classList.remove(
+            'modal-open-lock'
+        );
+
+        if (lastFocus) {
+
+            lastFocus.focus({
+                preventScroll: true
+            });
+        }
+    }
+
+
+    /* Sözleşme okuma ilerlemesi */
+
+    function updateReadProgress() {
+
+        const max =
+            body.scrollHeight -
+            body.clientHeight;
+
+        const pct = max <= 0
+            ? 100
+            : Math.min(
+                100,
+                body.scrollTop / max * 100
+            );
+
+        $('#kvkkProgress').style.width =
+            pct + '%';
+
+        const done = pct > 97;
+
+        const hint = $('#readHint');
+
+        hint.classList.toggle(
+            'done',
+            done
+        );
+
+        hint.innerHTML = done
+
+            ? '<i class="bi bi-check2-circle"></i> Metnin tamamını okudunuz'
+
+            : '<i class="bi bi-arrow-down-circle"></i> Metni sonuna kadar kaydırabilirsiniz';
+    }
+
+
+    /* KVKK açma butonları */
+
+    $$('[data-open-kvkk]').forEach(b => {
+
+        b.addEventListener('click', e => {
+
+            e.preventDefault();
+
+            e.stopPropagation();
+
+            openKvkk();
+        });
+    });
+
+
+    /* KVKK kapatma butonları */
+
+    $$('[data-close-kvkk]').forEach(b => {
+
+        b.addEventListener(
+            'click',
+            closeKvkk
+        );
+    });
+
+
+    /* Modal dışına tıklama */
+
+    modal.addEventListener('click', e => {
+
+        if (e.target === modal) {
+
+            closeKvkk();
+        }
+    });
+
+
+    /* Modal kaydırma */
+
+    body.addEventListener(
+        'scroll',
+        updateReadProgress,
+        { passive: true }
+    );
+
+
+    /* Sözleşme içindeki bağlantılar */
+
+    $$('.k-toc a', modal).forEach(a => {
+
+        a.addEventListener('click', e => {
+
+            e.preventDefault();
+
+            const target = $(
+                a.getAttribute('href'),
+                body
+            );
+
+            if (!target) return;
+
+            body.scrollTo({
+
+                top:
+                    target.offsetTop -
+                    body.offsetTop - 8,
+
+                behavior: 'smooth'
+            });
+        });
+    });
+
+
+    /* Sözleşmeyi kabul et */
+
+    $('#kvkkAccept').addEventListener('click', () => {
+
+        terms.checked = true;
+
+        terms.dispatchEvent(
+            new Event('change', { bubbles: true })
+        );
+
+        closeKvkk();
+
+        toast(
+            'Sözleşme kabul edildi',
+            'KVKK ve kullanıcı sözleşmesi onaylandı.',
+            'success',
+            'bi-check2-circle'
+        );
+    });
+
+
+    /* ---------- Modal klavye kontrolü ---------- */
+
+    document.addEventListener('keydown', e => {
+
+        if (!modal.classList.contains('open'))
+            return;
+
+        if (e.key === 'Escape') {
+
+            closeKvkk();
+
+            return;
+        }
+
+        if (e.key === 'Tab') {
+
+            const f = $$(
+                'button, a[href], [tabindex="0"]',
+                modal
+            ).filter(
+                x => x.offsetParent !== null
+            );
+
+            const first = f[0];
+
+            const last = f[f.length - 1];
+
+            if (!first || !last) return;
+
+            if (
+                e.shiftKey &&
+                document.activeElement === first
+            ) {
+                e.preventDefault();
+
+                last.focus();
+            }
+
+            else if (
+                !e.shiftKey &&
+                document.activeElement === last
+            ) {
+                e.preventDefault();
+
+                first.focus();
+            }
+        }
+    });
+
+
+    /* =========================================================
+       GERÇEK FORM GÖNDERİMİ
+       RegisterController -> SignUp (POST)
+       ========================================================= */
+
+    let isSubmitting = false;
+
+    form.addEventListener('submit', e => {
+
+        if (isSubmitting) {
+
+            e.preventDefault();
+
+            return;
+        }
+
+
+        // Bütün alanları doğrulama kapsamına al
+
+        KEYS.forEach(k => touched.add(k));
+
+
+        // Alanları doğrula
+
+        const results = KEYS.map(k =>
+
+            paint(k, {
+                shake: true
+            })
+        );
+
+
+        // Sözleşme onayını doğrula
+
+        paintTerms(true);
+
+
+        // İlk hatalı alanı bul
+
+        const firstBad = KEYS.find(
+            (k, i) => !results[i]
+        );
+
+
+        /* Form geçersizse gönderimi engelle */
+
+        if (firstBad || !terms.checked) {
+
+            e.preventDefault();
+
+            const target = firstBad
+                ? $('#' + firstBad)
+                : terms;
+
+            target.focus({
+                preventScroll: true
+            });
+
+            target.scrollIntoView({
+
+                behavior: 'smooth',
+
+                block: 'center'
+            });
+
+
+            const n =
+                results.filter(r => !r).length +
+                (terms.checked ? 0 : 1);
+
+
+            toast(
+                'Formu kontrol edin',
+                `${n} alanda düzeltme gerekiyor.`,
+                'error',
+                'bi-exclamation-circle'
+            );
+
+            return;
+        }
+
+
+        /* Form geçerliyse gerçek POST isteğine izin ver */
+
+        isSubmitting = true;
+
+        const btn = $('#submitBtn');
+
+        btn.disabled = true;
+
+        btn.innerHTML = `
+
+            <span class="spinner-sm"></span>
+
+            <span class="lbl">
+                Hesabınız oluşturuluyor…
+            </span>
+
+        `;
+
+        // Burada preventDefault() kullanılmıyor.
+        //
+        // Form normal şekilde RegisterController
+        // içerisindeki SignUp POST metoduna gönderilir.
+    });
+
+
+    /* ---------- Tarayıcı geri dönüş kontrolü ---------- */
+
+    window.addEventListener('pageshow', () => {
+
+        isSubmitting = false;
+
+        const btn = $('#submitBtn');
+
+        btn.disabled = false;
+
+        btn.innerHTML = `
+
+            <span class="lbl">
+                Hesap Oluştur
+            </span>
+
+            <i class="bi bi-arrow-right"></i>
+
+        `;
+    });
+
+
+    /* ---------- Başlangıç ---------- */
+
+    renderRules();
+
+    updatePasswordUi();
+
+    paintTerms(false);
+
+</script>

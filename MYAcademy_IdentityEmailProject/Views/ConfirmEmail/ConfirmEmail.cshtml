@@ -1,0 +1,56 @@
+﻿@model MYAcademy_IdentityEmailProject.Models.ConfirmEmailViewModel
+
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+
+    @await Component.InvokeAsync(
+    "_ConfirmEmailHeaderComponentPartial")
+
+</head>
+
+<body>
+
+    <div class="auth-bg" aria-hidden="true">
+        <span class="g1"></span>
+        <span class="g2"></span>
+        <span class="g3"></span>
+    </div>
+
+    <main class="page">
+
+        @await Component.InvokeAsync(
+                "_ConfirmEmailBrandComponentPartial")
+
+        <section class="card-x" id="card">
+
+            @await Component.InvokeAsync(
+                        "_ConfirmEmailFormComponentPartial",
+                        new { model = Model })
+
+        </section>
+
+        <div class="page-foot">
+            © 2026 Mailora ·
+            <i class="bi bi-lock-fill"></i>
+            Bağlantınız SSL ile korunur
+        </div>
+
+    </main>
+
+    <div class="toast-stack"
+         id="toastStack"
+         aria-live="polite">
+    </div>
+
+    @await Component.InvokeAsync(
+        "_ConfirmEmailScriptComponentPartial")
+
+</body>
+
+</html>

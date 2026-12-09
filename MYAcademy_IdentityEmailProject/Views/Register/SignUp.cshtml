@@ -1,0 +1,42 @@
+﻿@model MYAcademy_IdentityEmailProject.Models.UserRegisterViewModel
+
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="tr">
+
+@await Component.InvokeAsync("_RegisterHeaderComponentPartial")
+
+<body>
+
+    <div class="auth-bg" aria-hidden="true">
+        <span class="g1"></span>
+        <span class="g2"></span>
+        <span class="g3"></span>
+    </div>
+
+    <main class="auth-page">
+        <div class="auth-card">
+
+            <!-- Sol: Marka Paneli -->
+            @await Component.InvokeAsync(
+            "_RegisterBrandComponentPartial")
+
+            <!-- Sağ: Kayıt Formu -->
+            @await Component.InvokeAsync(
+                        "_RegisterSignUpComponentPartial",
+                        new { model = Model })
+
+        </div>
+    </main>
+
+    @await Component.InvokeAsync(
+        "_RegisterTermsComponentPartial")
+
+    @await Component.InvokeAsync(
+        "_RegisterScriptComponentPartial")
+
+</body>
+</html>

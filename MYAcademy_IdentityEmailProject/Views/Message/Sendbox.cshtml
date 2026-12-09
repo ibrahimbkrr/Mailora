@@ -1,0 +1,90 @@
+﻿@model List<MYAcademy_IdentityEmailProject.Entities.Message>
+@using System.Globalization
+@{
+    Layout = "~/Views/MessageLayout/Index.cshtml";
+    ViewData["Title"] = "Gönderilenler";
+    ViewData["ActiveMenu"] = "sent";
+    var tr = CultureInfo.GetCultureInfo("tr-TR");
+}
+<style>
+    .sent-page {
+        padding: 24px;
+        overflow: auto;
+        width: 100%;
+    }
+
+    .sent-card {
+        background: #fff;
+        border: 1px solid #E7E5EF;
+        border-radius: 16px;
+        padding: 20px;
+    }
+
+    .sent-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 15px 4px;
+        border-bottom: 1px solid #E7E5EF;
+        flex-wrap: wrap;
+    }
+
+    .sent-link {
+        flex: 1;
+        min-width: 180px;
+        color: #303348;
+        text-decoration: none;
+        overflow-wrap: anywhere;
+    }
+
+    .sent-meta {
+        color: #85899B;
+        font-size: 12px;
+        margin-top: 5px;
+    }
+
+    .sent-preview {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: min(50vw, 500px);
+    }
+</style>
+<section class="sent-page">
+    <div class="sent-card">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <div><h1 style="font-size:24px">Gönderilenler</h1><div class="sent-meta">@Model.Count mesaj</div></div>
+            <a asp-controller="Message" asp-action="CreateMessage" class="btn btn-outline-secondary"><i class="bi bi-plus-lg"></i> Yeni Mesaj</a>
+        </div>
+        @if (TempData["MessageSuccess"] is string success)
+        {
+            <div class="alert alert-success" role="status">@success</div>
+        }
+        @if (TempData["MessageWarning"] is string warning)
+        {
+            <div class="alert alert-warning" role="alert">@warning</div>
+        }
+        @if (Model.Count == 0)
+        {
+            <div class="empty-list"><div class="ic"><i class="bi bi-send"></i></div><h6>Henüz gönderilen mesaj yok</h6></div>
+        }
+        @foreach (var item in Model)
+        {
+            var receiverName = $"{item.Receiver?.Name} {item.Receiver?.Surname}".Trim();
+            <div class="sent-row">
+                <a class="sent-link" asp-controller="Message" asp-action="Detail" asp-route-id="@item.Id">
+                    <strong>@item.Subject</strong>
+                    <div class="sent-meta">Alıcı: @(string.IsNullOrWhiteSpace(receiverName) ? item.ReceiverEmail : receiverName + " · " + item.ReceiverEmail)</div>
+                    <div class="sent-meta sent-preview">@item.MessageBody</div>
+                    <div class="sent-meta">@(item.ReceiverId == null ? "Harici e-posta" : "Dahili mesaj") · @item.Category?.CategoryName · @(item.SentDate?.ToString("dd MMM yyyy HH:mm", tr) ?? "—")</div>
+                </a>
+                <form asp-controller="Message" asp-action="FolderAction" method="post" asp-antiforgery="true" class="d-flex gap-2">
+                    <input type="hidden" name="id" value="@item.Id" />
+                    <input type="hidden" name="from" value="sendbox" />
+                    <button type="submit" name="operation" value="@(item.IsFavorite ? "unstar" : "star")" class="btn btn-sm btn-outline-secondary" title="Yıldız durumunu değiştir" aria-label="Yıldız durumunu değiştir"><i class="bi @(item.IsFavorite ? "bi-star-fill" : "bi-star")"></i></button>
+                    <button type="submit" name="operation" value="delete" class="btn btn-sm btn-outline-danger" title="Çöp kutusuna taşı" aria-label="Çöp kutusuna taşı"><i class="bi bi-trash3"></i></button>
+                </form>
+            </div>
+        }
+    </div>
+</section>

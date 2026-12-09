@@ -1,0 +1,458 @@
+@model MYAcademy_IdentityEmailProject.Models.ConversationViewModel
+@using System.Globalization
+@{
+    var selected = Model.Messages.Single(m => m.Id == Model.SelectedId);
+    var back = selected.IsIncoming ? "Inbox" : "Sendbox";
+    ViewData["Title"] = "Konuşma";
+    ViewData["ActiveMenu"] = selected.IsIncoming ? "inbox" : "sent";
+    Layout = "~/Views/MessageLayout/Index.cshtml";
+    var tr = CultureInfo.GetCultureInfo("tr-TR");
+}
+<style>
+    .thread-page {
+        padding: 24px;
+        overflow: auto;
+        width: 100%;
+        min-width: 0;
+        color: #303348;
+    }
+
+    .thread-shell {
+        max-width: 1100px;
+        margin: auto;
+    }
+
+    .thread-toolbar, .thread-title, .thread-message {
+        background: white;
+        border: 1px solid #E7E5EF;
+        border-radius: 14px;
+    }
+
+    .thread-toolbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px 16px;
+        margin-bottom: 14px;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .thread-title {
+        padding: 22px;
+        margin-bottom: 14px;
+    }
+
+        .thread-title h1 {
+            font-size: 25px;
+            font-weight: 700;
+            margin: 0 0 10px;
+            overflow-wrap: anywhere;
+        }
+
+    .thread-meta {
+        color: #85899B;
+        font-size: 12px;
+        overflow-wrap: anywhere;
+    }
+
+    .thread-chip {
+        display: inline-flex;
+        border-radius: 6px;
+        background: #F1EEFC;
+        color: #7467C7;
+        padding: 4px 9px;
+        font-size: 12px;
+        margin-right: 8px;
+    }
+
+    .thread-message {
+        margin-bottom: 12px;
+        overflow: hidden;
+    }
+
+        .thread-message.own {
+            border-left: 3px solid #5CC09A;
+        }
+
+        .thread-message.selected {
+            border-color: #BEB4ED;
+        }
+
+        .thread-message summary {
+            display: flex;
+            align-items: center;
+            list-style: none;
+            cursor: pointer;
+            padding: 16px;
+            gap: 12px;
+        }
+
+            .thread-message summary::-webkit-details-marker {
+                display: none;
+            }
+
+    .thread-avatar {
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        flex: 0 0 44px;
+        background: #F1EEFC;
+        color: #7467C7;
+        border-radius: 50%;
+        font-weight: 700;
+        overflow: hidden;
+    }
+
+        .thread-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+    .own .thread-avatar {
+        background: #E6F6EE;
+        color: #29966F;
+    }
+
+    .thread-who {
+        flex: 1;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .thread-preview {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .thread-message[open] .thread-preview {
+        display: none;
+    }
+
+    .thread-message[open] .thread-chevron {
+        transform: rotate(180deg);
+    }
+
+    .thread-content {
+        padding: 0 22px 20px;
+    }
+
+    .thread-body {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        line-height: 1.85;
+        padding: 18px 0;
+        font-size: 14px;
+    }
+
+    .thread-quote {
+        background: #F8F7FC;
+        border-left: 3px solid #8B7FD6;
+        border-radius: 8px;
+        margin: 12px 0;
+    }
+
+        .thread-quote summary {
+            color: #7467C7;
+            font-size: 13px;
+            padding: 12px;
+        }
+
+        .thread-quote pre {
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            font: inherit;
+            line-height: 1.7;
+            padding: 0 14px 14px;
+            margin: 0;
+            color: #45485E;
+        }
+
+    .thread-actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        align-items: center;
+        border-top: 1px solid #E7E5EF;
+        padding-top: 14px;
+    }
+
+    .thread-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 8px 12px;
+        border: 1px solid #E7E5EF;
+        border-radius: 8px;
+        background: #fff;
+        color: #45485E;
+        font: inherit;
+        font-size: 13px;
+        text-decoration: none;
+        cursor: pointer;
+    }
+
+        .thread-btn:hover {
+            background: #F1EEFC;
+            color: #7467C7;
+        }
+
+        .thread-btn.primary {
+            background: #8B7FD6;
+            color: white;
+            border-color: #8B7FD6;
+        }
+
+        .thread-btn.favorite {
+            color: #B98927;
+        }
+
+        .thread-btn:disabled {
+            opacity: .5;
+            cursor: wait;
+        }
+
+    .thread-reply {
+        margin-top: 14px;
+        border: 1px solid #DAD4F2;
+        border-radius: 12px;
+        padding: 15px;
+        background: #FCFBFF;
+    }
+
+        .thread-reply textarea, .thread-reply select {
+            display: block;
+            width: 100%;
+            background: #fff;
+            border: 1px solid #E7E5EF;
+            border-radius: 8px;
+            padding: 10px;
+            color: #303348;
+            font: inherit;
+            margin: 8px 0;
+        }
+
+        .thread-reply textarea {
+            min-height: 130px;
+            resize: vertical;
+        }
+
+        .thread-reply[hidden], .thread-error[hidden] {
+            display: none !important;
+        }
+
+    .thread-error {
+        color: #C2476B;
+        background: #FDECF1;
+        padding: 12px;
+        border-radius: 8px;
+        margin-bottom: 12px;
+    }
+
+    @@media(max-width:600px) {
+        .thread-page {
+            padding: 10px;
+        }
+
+        .thread-message summary {
+            flex-wrap: wrap;
+        }
+
+        .thread-title h1 {
+            font-size: 20px;
+        }
+
+        .thread-content {
+            padding: 0 14px 14px;
+        }
+    }
+</style>
+<section class="thread-page" id="threadPage">
+    @Html.AntiForgeryToken()
+    <div class="thread-shell">
+        <div class="thread-toolbar">
+            <a asp-controller="Message" asp-action="@back" class="thread-btn"><i class="bi bi-arrow-left"></i> @(selected.IsIncoming ? "Gelen Kutusu" : "Gönderilenler")</a>
+            <div class="d-flex gap-2 flex-wrap">
+                <button type="button" class="thread-btn" id="expandThread"><i class="bi bi-arrows-expand"></i> Tümünü aç</button>
+                <button type="button" class="thread-btn @(selected.IsFavorite ? "favorite" : "")" id="favoriteBtn" data-starred="@(selected.IsFavorite ? "true" : "false")" aria-label="Seçili mesajı yıldızla" aria-pressed="@(selected.IsFavorite ? "true" : "false")"><i class="bi @(selected.IsFavorite ? "bi-star-fill" : "bi-star")"></i></button>
+                @if (selected.IsIncoming)
+                {
+                    <button type="button" class="thread-btn" id="unreadBtn" title="Seçili mesajı okunmadı yap" aria-label="Okunmadı yap"><i class="bi bi-envelope"></i></button>
+                }
+                <button type="button" class="thread-btn" id="deleteBtn" title="Seçili mesajı çöp kutusuna taşı" aria-label="Çöp kutusuna taşı"><i class="bi bi-trash3"></i></button>
+            </div>
+        </div>
+        @if (TempData["MessageSuccess"] is string success)
+        {
+            <div class="alert alert-success" role="status">@success</div>
+        }
+        <div class="thread-error" id="threadError" role="alert" hidden></div>
+        <div class="thread-title">
+            <h1>@selected.Subject</h1>
+            @if (!string.IsNullOrWhiteSpace(selected.CategoryName))
+            {
+                <span class="thread-chip"><i class="bi bi-tag me-1"></i>@selected.CategoryName</span>
+            }
+            <span class="thread-meta">@Model.Messages.Count görünür mesaj · Konuşma geçmişi</span>
+            @if (Model.IsLimited)
+            {
+                <div class="thread-meta mt-2">Uzun konuşmanın yalnızca bir bölümü gösteriliyor.</div>
+            }
+        </div>
+        @foreach (var m in Model.Messages)
+        {
+            var name = string.IsNullOrWhiteSpace(m.SenderName) ? m.SenderEmail : m.SenderName;
+            var initials = string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(x => x[0])).ToUpper(tr);
+            var body = m.Body ?? "";
+            // Legacy quotes are displayed as stored text, never as trusted metadata or HTML.
+            var markers = new[] { "--- İletilen mesaj ---", "--- Orijinal mesaj ---" };
+            var quoteIndex = markers.Select(marker => body.IndexOf(marker, StringComparison.Ordinal)).Where(i => i >= 0).DefaultIfEmpty(-1).Min();
+            var ownBody = quoteIndex >= 0 ? body[..quoteIndex].Trim() : body;
+            var quote = quoteIndex >= 0 ? body[quoteIndex..] : null;
+            var preview = string.IsNullOrWhiteSpace(ownBody) ? "Alıntılanan mesaj" : ownBody;
+            <details class="thread-message @(m.IsOwn ? "own" : "") @(m.Id == Model.SelectedId ? "selected" : "")" open="@(m.Id == Model.SelectedId || m.Id == Model.Messages.Last().Id ? "open" : null)">
+                <summary>
+                    <span class="thread-avatar">
+                        @if (!string.IsNullOrWhiteSpace(m.SenderImageUrl) && m.SenderImageUrl.StartsWith("/") && !m.SenderImageUrl.StartsWith("//") && !m.SenderImageUrl.Contains('\\'))
+                        {
+                            <img src="@m.SenderImageUrl" alt="" />
+                        }
+                        else
+                        {
+
+                            @(initials.Length == 0 ? "?" : initials)
+                        }
+                    </span>
+                    <span class="thread-who">
+                        <strong>@(m.IsOwn ? "Ben" : name)</strong>
+                        @if (m.IsOwn)
+                        {
+                            <span class="thread-meta"> · @name</span>
+                        }
+                        @if (!m.IsRead && m.IsIncoming)
+                        {
+                            <span class="thread-chip">Okunmadı</span>
+                        }
+                        <span class="thread-meta d-block">Kime: @m.ReceiverEmail</span>
+                        <span class="thread-meta d-block thread-preview">@preview</span>
+                    </span>
+                    <span class="thread-meta">@(m.SentDate?.ToString("dd MMM yyyy HH:mm", tr) ?? "—")</span>
+                    <i class="bi bi-chevron-down thread-chevron"></i>
+                </summary>
+                <div class="thread-content">
+                    <div class="thread-meta">Kimden: @m.SenderEmail · Konu: @m.Subject</div>
+                    @if (!string.IsNullOrWhiteSpace(ownBody))
+                    {
+                        <div class="thread-body">@ownBody</div>
+                    }
+                    @if (quote != null)
+                    {
+                        <details class="thread-quote" open="@(quote.StartsWith(markers[0], StringComparison.Ordinal) ? "open" : null)">
+                            <summary><i class="bi bi-chat-left-quote"></i> @(quote.StartsWith(markers[0], StringComparison.Ordinal) ? "İletilen mesaj" : "Önceki mesaj alıntısı")</summary>
+                            <pre>@quote</pre>
+                        </details>
+                    }
+                    <div class="thread-actions">
+                        @if (m.IsIncoming)
+                        {
+                            <button type="button" class="thread-btn" data-reply="reply-@m.Id"><i class="bi bi-reply"></i> Yanıtla</button>
+                        }
+                        <a asp-controller="Message" asp-action="Forward" asp-route-id="@m.Id" class="thread-btn"><i class="bi bi-forward"></i> İlet</a>
+                        @if (m.Id != Model.SelectedId)
+                        {
+                            <a asp-controller="Message" asp-action="Detail" asp-route-id="@m.Id" class="thread-btn">Mesajı seç</a>
+                        }
+                    </div>
+                    @if (m.IsIncoming)
+                    {
+                        <form id="reply-@m.Id" class="thread-reply" asp-controller="Message" asp-action="CreateMessage" asp-antiforgery="true" method="post" hidden>
+                            <input type="hidden" name="replyId" value="@m.Id" />
+                            <input type="hidden" name="ReceiverEmail" value="@m.SenderEmail" />
+                            <input type="hidden" name="Subject" value="@m.ReplySubject" />
+                            <div class="thread-meta">Kime: @m.SenderEmail</div>
+                            <label for="category-@m.Id">Kategori</label>
+                            <select id="category-@m.Id" name="CategoryId" required>
+                                <option value="">Kategori seçin</option>
+                                @foreach (var category in Model.Categories)
+                                {
+                                    <option value="@category.Value" selected="@(category.Value == m.CategoryId?.ToString() ? "selected" : null)">@category.Text</option>
+                                }
+                            </select>
+                            <label for="body-@m.Id">Yanıtınız</label>
+                            <textarea id="body-@m.Id" name="MessageBody" maxlength="20000" required placeholder="Yanıtınızı yazın..."></textarea>
+                            <div class="d-flex flex-wrap gap-2">
+                                <button type="submit" class="thread-btn primary"><i class="bi bi-send"></i> Gönder</button>
+                                <button type="submit" class="thread-btn" formaction="@Url.Action("SaveDraft", "Message")" formnovalidate><i class="bi bi-save"></i> Taslak kaydet</button>
+                                <button type="button" class="thread-btn" data-reply="reply-@m.Id">Kapat</button>
+                            </div>
+                        </form>
+                    }
+                </div>
+            </details>
+        }
+    </div>
+</section>
+@section Scripts {
+    <script>
+        (() => {
+            const page = document.getElementById('threadPage');
+            const favorite = document.getElementById('favoriteBtn');
+            const error = document.getElementById('threadError');
+            const back = @Json.Serialize(Url.Action(back, "Message"));
+            const selected = @Model.SelectedId;
+            const buttons = [favorite, document.getElementById('unreadBtn'), document.getElementById('deleteBtn')].filter(Boolean);
+            let busy = false;
+            async function post(url, values) {
+                const data = new URLSearchParams(values);
+                data.set('__RequestVerificationToken', page.querySelector('input[name="__RequestVerificationToken"]').value);
+                const response = await fetch(url, {method:'POST', body:data, credentials:'same-origin', headers:{'X-Requested-With':'XMLHttpRequest'}});
+                if (!response.ok || response.redirected || !(await response.json()).success) throw new Error();
+            }
+            async function run(action) {
+                if (busy) return;
+                busy = true; error.hidden = true; buttons.forEach(b => b.disabled = true);
+                try { await action(); } catch { error.textContent = 'İşlem tamamlanamadı. Lütfen tekrar deneyin.'; error.hidden = false; }
+                finally { busy = false; buttons.forEach(b => b.disabled = false); }
+            }
+            favorite.addEventListener('click', () => run(async () => {
+                const starred = favorite.dataset.starred !== 'true';
+                await post('@Url.Action("ToggleFavorite", "Message")', {id:selected, starred});
+                favorite.dataset.starred = String(starred);
+                favorite.classList.toggle('favorite', starred);
+                favorite.setAttribute('aria-pressed', String(starred));
+                favorite.querySelector('i').className = starred ? 'bi bi-star-fill' : 'bi bi-star';
+            }));
+            document.getElementById('unreadBtn')?.addEventListener('click', () => run(async () => {
+                await post('@Url.Action("MarkAsUnread", "Message")', {ids:selected}); location.href = back;
+            }));
+            document.getElementById('deleteBtn').addEventListener('click', () => {
+                if (confirm('Seçili mesaj çöp kutusuna taşınsın mı?')) run(async () => {
+                    await post('@Url.Action("Delete", "Message")', {ids:selected}); location.href = back;
+                });
+            });
+            page.querySelectorAll('[data-reply]').forEach(btn => btn.addEventListener('click', () => {
+                const form = document.getElementById(btn.dataset.reply);
+                form.hidden = !form.hidden;
+                if (!form.hidden) form.querySelector('textarea').focus();
+            }));
+            const expand = document.getElementById('expandThread');
+            expand.addEventListener('click', () => {
+                const cards = [...page.querySelectorAll('.thread-message')];
+                const open = cards.some(c => !c.open);
+                cards.forEach(c => c.open = open);
+                expand.textContent = open ? 'Tümünü kapat' : 'Tümünü aç';
+            });
+            page.querySelectorAll('.thread-reply').forEach(form => {
+                let submitting = false;
+                form.addEventListener('submit', e => {
+                    if (submitting) { e.preventDefault(); return; }
+                    submitting = true; setTimeout(() => form.querySelectorAll('button').forEach(b => b.disabled = true), 0);
+                });
+                window.addEventListener('pageshow', () => { submitting = false; form.querySelectorAll('button').forEach(b => b.disabled = false); });
+            });
+        })();
+    </script>
+}

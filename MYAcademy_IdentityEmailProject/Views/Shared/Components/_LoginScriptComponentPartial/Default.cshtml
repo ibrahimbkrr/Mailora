@@ -1,0 +1,268 @@
+﻿<script>
+
+    (() => {
+
+        // ==========================================
+        // 1. HTML ELEMENTLERİ
+        // ==========================================
+
+        const form = document.getElementById('loginForm');
+
+        const username = document.getElementById('username');
+
+        const password = document.getElementById('password');
+
+        const togglePassword =
+            document.getElementById('togglePassword');
+
+        const passwordIcon =
+            document.getElementById('passwordIcon');
+
+        const loginBtn =
+            document.getElementById('loginBtn');
+
+        let submitting = false;
+
+
+        // ==========================================
+        // 2. ŞİFRE GÖSTERME / GİZLEME
+        // ==========================================
+
+        togglePassword.hidden = false;
+
+        togglePassword.addEventListener('click', () => {
+
+            const isHidden =
+                password.type === 'password';
+
+            password.type =
+                isHidden ? 'text' : 'password';
+
+            passwordIcon.classList.toggle(
+                'bi-eye',
+                !isHidden
+            );
+
+            passwordIcon.classList.toggle(
+                'bi-eye-slash',
+                isHidden
+            );
+
+            togglePassword.setAttribute(
+                'aria-label',
+                isHidden
+                    ? 'Şifreyi gizle'
+                    : 'Şifreyi göster'
+            );
+
+            togglePassword.setAttribute(
+                'aria-pressed',
+                String(isHidden)
+            );
+        });
+
+
+        // ==========================================
+        // 3. FORM KONTROLÜ
+        // ==========================================
+
+        function isFormValid() {
+
+            return username.value.trim().length > 0 &&
+                password.value.length > 0 &&
+                username.validity.valid &&
+                password.validity.valid;
+        }
+
+
+        // ==========================================
+        // 4. GİRİŞ BUTONUNU GÜNCELLE
+        // ==========================================
+
+        function refreshButton() {
+
+            loginBtn.disabled =
+                submitting || !isFormValid();
+        }
+
+
+        // ==========================================
+        // 5. ESKİ HATA MESAJLARINI TEMİZLE
+        // ==========================================
+
+       
+
+
+        // ==========================================
+        // 6. INPUT DEĞİŞİKLİKLERİ
+        // ==========================================
+
+        username.addEventListener('input', () => {
+
+           
+
+            refreshButton();
+        });
+
+
+        password.addEventListener('input', () => {
+
+          
+            refreshButton();
+        });
+
+
+        // Tarayıcı otomatik doldurma işlemleri
+
+        username.addEventListener(
+            'change',
+            refreshButton
+        );
+
+        password.addEventListener(
+            'change',
+            refreshButton
+        );
+
+
+        // ==========================================
+        // 7. FORM GÖNDERME İŞLEMİ
+        // ==========================================
+
+        form.addEventListener('submit', event => {
+
+            // Çift gönderimi engelle
+
+            if (submitting) {
+
+                event.preventDefault();
+
+                return;
+            }
+
+
+            // Kullanıcı adındaki gereksiz boşlukları temizle
+
+            username.value =
+                username.value.trim();
+
+
+            // Form geçerli değilse gönderme
+
+            if (!isFormValid()) {
+
+                event.preventDefault();
+
+                form.reportValidity();
+
+                refreshButton();
+
+                return;
+            }
+
+
+            // Gönderim durumunu başlat
+
+            submitting = true;
+
+            loginBtn.disabled = true;
+
+            username.readOnly = true;
+
+            password.readOnly = true;
+
+            togglePassword.disabled = true;
+
+
+            // Şifreyi tekrar gizle
+
+            password.type = 'password';
+
+            passwordIcon.classList.remove(
+                'bi-eye-slash'
+            );
+
+            passwordIcon.classList.add(
+                'bi-eye'
+            );
+
+            togglePassword.setAttribute(
+                'aria-label',
+                'Şifreyi göster'
+            );
+
+            togglePassword.setAttribute(
+                'aria-pressed',
+                'false'
+            );
+
+
+            // Loading animasyonu
+
+            loginBtn.innerHTML =
+                '<span class="spinner-sm"></span>' +
+                '<span>Giriş yapılıyor...</span>';
+
+
+            // Gerçek POST işlemi gerçekleşir.
+            // LoginController devreye girer.
+        });
+
+
+        // ==========================================
+        // 8. SAYFAYA GERİ DÖNÜLDÜĞÜNDE
+        // ==========================================
+
+        window.addEventListener('pageshow', () => {
+
+            submitting = false;
+
+            username.readOnly = false;
+
+            password.readOnly = false;
+
+            togglePassword.disabled = false;
+
+            password.type = 'password';
+
+            passwordIcon.classList.remove(
+                'bi-eye-slash'
+            );
+
+            passwordIcon.classList.add(
+                'bi-eye'
+            );
+
+            togglePassword.setAttribute(
+                'aria-label',
+                'Şifreyi göster'
+            );
+
+            togglePassword.setAttribute(
+                'aria-pressed',
+                'false'
+            );
+
+            loginBtn.innerHTML =
+                '<i class="bi bi-box-arrow-in-right"></i>' +
+                '<span>Giriş Yap</span>';
+
+            refreshButton();
+        });
+
+
+        // ==========================================
+        // 9. SAYFA BAŞLANGICI
+        // ==========================================
+
+        refreshButton();
+
+        // Gecikmeli otomatik doldurma kontrolü
+
+        setTimeout(refreshButton, 300);
+
+        setTimeout(refreshButton, 1000);
+
+    })();
+
+</script>

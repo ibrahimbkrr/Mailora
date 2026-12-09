@@ -1,0 +1,400 @@
+﻿@model UserRegisterViewModel
+
+<section class="auth-form-wrap" id="formWrap">
+    <div id="registerView">
+
+        <div class="form-head">
+            <h1>Kayıt Ol</h1>
+
+            <p>
+                Mailora hesabınızı oluşturun ve modern
+                e-posta deneyimine başlayın.
+            </p>
+
+            <div class="switch-link">
+                Hesabınız zaten var mı?
+                <a asp-controller="Login"
+                   asp-action="SignIn">
+                    Giriş Yap
+                </a>
+            </div>
+        </div>
+
+        <form id="registerForm"
+              asp-controller="Register"
+              asp-action="SignUp"
+              method="post"
+              asp-antiforgery="true">
+
+            <div asp-validation-summary="ModelOnly"
+                 style="color:#C2476B; font-size:13px; margin-bottom:15px;">
+            </div>
+
+            <div class="form-grid">
+
+                <!-- AD -->
+                <div class="field" data-field="firstName">
+
+                    <label for="firstName">
+                        Ad <span class="req">*</span>
+                    </label>
+
+                    <div class="input-wrap">
+
+                        <i class="bi bi-person lead"></i>
+
+                        <input class="a-input"
+                               id="firstName"
+                               asp-for="Name"
+                               type="text"
+                               placeholder="Adınız"
+                               autocomplete="given-name"
+                               maxlength="50"
+                               required />
+
+                        <i class="bi bi-check-circle-fill state ok"></i>
+                        <i class="bi bi-exclamation-circle-fill state err"></i>
+
+                    </div>
+
+                    <div class="msg" aria-live="polite"></div>
+
+                    <span asp-validation-for="Name"
+                          class="server-validation"></span>
+
+                </div>
+
+
+                <!-- SOYAD -->
+                <div class="field" data-field="lastName">
+
+                    <label for="lastName">
+                        Soyad <span class="req">*</span>
+                    </label>
+
+                    <div class="input-wrap">
+
+                        <i class="bi bi-person lead"></i>
+
+                        <input class="a-input"
+                               id="lastName"
+                               asp-for="Surname"
+                               type="text"
+                               placeholder="Soyadınız"
+                               autocomplete="family-name"
+                               maxlength="50"
+                               required />
+
+                        <i class="bi bi-check-circle-fill state ok"></i>
+                        <i class="bi bi-exclamation-circle-fill state err"></i>
+
+                    </div>
+
+                    <div class="msg" aria-live="polite"></div>
+
+                    <span asp-validation-for="Surname"
+                          class="server-validation"></span>
+
+                </div>
+
+
+                <!-- KULLANICI ADI -->
+                <div class="field span-2" data-field="userName">
+
+                    <label for="userName">
+                        Kullanıcı Adı <span class="req">*</span>
+                    </label>
+
+                    <div class="input-wrap">
+
+                        <i class="bi bi-at lead"></i>
+
+                        <input class="a-input"
+                               id="userName"
+                               asp-for="Username"
+                               type="text"
+                               placeholder="ornek: ahmetyilmaz"
+                               autocomplete="username"
+                               maxlength="30"
+                               spellcheck="false"
+                               autocapitalize="none"
+                               required />
+
+                        <i class="bi bi-check-circle-fill state ok"></i>
+                        <i class="bi bi-exclamation-circle-fill state err"></i>
+
+                    </div>
+
+                    <div class="hint">
+                        3–30 karakter; harf, rakam ve . _ - kullanılabilir.
+                    </div>
+
+                    <div class="msg" aria-live="polite"></div>
+
+                    <span asp-validation-for="Username"
+                          class="server-validation"></span>
+
+                </div>
+
+
+                <!-- EMAIL -->
+                <div class="field span-2" data-field="email">
+
+                    <label for="email">
+                        Email <span class="req">*</span>
+                    </label>
+
+                    <div class="input-wrap">
+
+                        <i class="bi bi-envelope lead"></i>
+
+                        <input class="a-input"
+                               id="email"
+                               asp-for="Email"
+                               type="email"
+                               placeholder="ad.soyad@ornek.com"
+                               autocomplete="email"
+                               maxlength="256"
+                               spellcheck="false"
+                               autocapitalize="none"
+                               required />
+
+                        <i class="bi bi-check-circle-fill state ok"></i>
+                        <i class="bi bi-exclamation-circle-fill state err"></i>
+
+                    </div>
+
+                    <div class="msg" aria-live="polite"></div>
+
+                    <span asp-validation-for="Email"
+                          class="server-validation"></span>
+
+                </div>
+
+
+                <!-- ŞİFRE -->
+                <div class="field span-2" data-field="password">
+
+                    <label for="password">
+                        Şifre <span class="req">*</span>
+                    </label>
+
+                    <div class="input-wrap">
+
+                        <i class="bi bi-lock lead"></i>
+
+                        <input class="a-input has-eye"
+                               id="password"
+                               asp-for="Password"
+                               type="password"
+                               placeholder="Güçlü bir şifre belirleyin"
+                               autocomplete="new-password"
+                               maxlength="128"
+                               required />
+
+                        <i class="bi bi-check-circle-fill state ok"></i>
+                        <i class="bi bi-exclamation-circle-fill state err"></i>
+
+                        <button type="button"
+                                class="eye-btn"
+                                data-eye="password"
+                                aria-label="Şifreyi göster"
+                                title="Şifreyi göster">
+
+                            <i class="bi bi-eye"></i>
+
+                        </button>
+
+                    </div>
+
+                    <div class="caps">
+                        <i class="bi bi-capslock"></i>
+                        Caps Lock açık
+                    </div>
+
+                    <div class="msg" aria-live="polite"></div>
+
+                    <span asp-validation-for="Password"
+                          class="server-validation"></span>
+
+                    <div class="pw-box">
+
+                        <div class="strength"
+                             id="strength"
+                             data-level="0">
+
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                            <span></span>
+
+                        </div>
+
+                        <div class="strength-label">
+                            <span>Şifre gücü</span>
+                            <b id="strengthText">—</b>
+                        </div>
+
+                        <ul class="rules"
+                            id="rules"
+                            aria-label="Şifre kuralları">
+                        </ul>
+
+                    </div>
+
+                </div>
+
+
+                <!-- ŞİFRE TEKRAR -->
+                <div class="field span-2"
+                     data-field="confirmPassword">
+
+                    <label for="confirmPassword">
+                        Şifre Tekrar <span class="req">*</span>
+                    </label>
+
+                    <div class="input-wrap">
+
+                        <i class="bi bi-shield-lock lead"></i>
+
+                        <input class="a-input has-eye"
+                               id="confirmPassword"
+                               asp-for="PasswordConfirm"
+                               type="password"
+                               placeholder="Şifrenizi tekrar girin"
+                               autocomplete="new-password"
+                               maxlength="128"
+                               required />
+
+                        <i class="bi bi-check-circle-fill state ok"></i>
+                        <i class="bi bi-exclamation-circle-fill state err"></i>
+
+                        <button type="button"
+                                class="eye-btn"
+                                data-eye="confirmPassword"
+                                aria-label="Şifreyi göster"
+                                title="Şifreyi göster">
+
+                            <i class="bi bi-eye"></i>
+
+                        </button>
+
+                    </div>
+
+                    <div class="caps">
+                        <i class="bi bi-capslock"></i>
+                        Caps Lock açık
+                    </div>
+
+                    <div class="msg" aria-live="polite"></div>
+
+                    <span asp-validation-for="PasswordConfirm"
+                          class="server-validation"></span>
+
+                </div>
+
+
+                <!-- KVKK VE KULLANICI SÖZLEŞMESİ -->
+                <div class="span-2">
+
+                    <div class="terms" id="termsBox">
+
+                        <input asp-for="AcceptTerms"
+                               type="checkbox"
+                               class="m-check"
+                               id="acceptTerms"
+                               aria-describedby="termsMsg" />
+
+                        <label for="acceptTerms">
+
+                            <button type="button"
+                                    class="linkish"
+                                    data-open-kvkk>
+
+                                KVKK ve kullanıcı sözleşmesini
+
+                            </button>
+
+                            okudum, kabul ediyorum.
+
+                        </label>
+
+                    </div>
+
+                    <div class="terms-msg"
+                         id="termsMsg"
+                         aria-live="polite">
+                    </div>
+
+                    <span asp-validation-for="AcceptTerms"
+                          class="server-validation"></span>
+
+                </div>
+
+            </div>
+
+
+            <!-- KAYIT BUTONU -->
+            <button type="submit"
+                    class="btn-primary-x"
+                    id="submitBtn">
+
+                <span class="lbl">Hesap Oluştur</span>
+
+                <i class="bi bi-arrow-right"></i>
+
+            </button>
+
+
+            <div class="secure-note">
+
+                <i class="bi bi-shield-check"></i>
+
+                Şifreniz güvenli şekilde hash'lenerek saklanır.
+
+            </div>
+
+
+            <div class="form-foot">
+
+                Hesabınız zaten var mı?
+
+                <a asp-controller="Login"
+                   asp-action="SignIn">
+
+                    Giriş Yap
+
+                </a>
+
+            </div>
+
+        </form>
+
+    </div>
+</section>
+
+<style>
+    .server-validation {
+        display: block;
+        color: #C2476B;
+        font-size: 12px;
+        line-height: 1.4;
+    }
+
+    .server-validation.field-validation-valid {
+        display: none;
+    }
+
+    .a-input.input-validation-error {
+        border-color: #C2476B;
+    }
+
+    .validation-summary-valid {
+        display: none;
+    }
+
+    .validation-summary-errors ul {
+        margin: 0;
+        padding-left: 18px;
+    }
+</style>

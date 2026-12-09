@@ -1,0 +1,265 @@
+﻿@model MYAcademy_IdentityEmailProject.Models.InboxViewModel
+@using System.Globalization
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    ViewData["Title"] = "Gelen Kutusu";
+    ViewData["ActiveMenu"] = "inbox";
+    Layout = "~/Views/MessageLayout/Index.cshtml";
+    var messages = Model.Messages;
+    var filter = (string?)ViewBag.Filter ?? "all";
+    var totalInbox = (int)ViewBag.TotalInboxCount;
+    var starred = (int)ViewBag.StarredCount;
+    var userEmail = (string?)ViewBag.UserEmail ?? "";
+    var first = Model.TotalMessageCount == 0 ? 0 : (Model.CurrentPage - 1) * Model.PageSize + 1;
+    var last = Math.Min(Model.CurrentPage * Model.PageSize, Model.TotalMessageCount);
+    var chips = new[] { (Key: "all", Text: "Tümü", Count: totalInbox),
+        (Key: "unread", Text: "Okunmamış", Count: Model.UnreadMessageCount),
+        (Key: "starred", Text: "Yıldızlı", Count: starred) };
+}
+@functions {
+    static readonly CultureInfo Tr = new("tr-TR");
+    static readonly string[] AvatarColors = { "av-lav", "av-blue", "av-mint", "av-rose", "av-peach", "av-sun" };
+
+    // Aynı gönderen her zaman aynı renkte görünür
+    static string AvatarColor(string? key)
+    {
+        var h = 0;
+        foreach (var c in key ?? "") h = (h * 31 + c) & 0x7fffffff;
+        return AvatarColors[h % AvatarColors.Length];
+    }
+
+    static string LabelClass(string? label) => label switch
+    {
+        "İş" => "tag-is",
+        "Kişisel" => "tag-kisisel",
+        "Fatura" => "tag-fatura",
+        _ => "tag-sistem"
+    };
+
+    // Bugün → 10:42 · Dün → Dün · Bu yıl → 4 Kas · Eski → 12.03.2025
+    static string ShortTime(DateTime d)
+    {
+        var today = DateTime.Today;
+        if (d.Date == today) return d.ToString("HH:mm", Tr);
+        if (d.Date == today.AddDays(-1)) return "Dün";
+        if (d.Year == today.Year) return d.ToString("d MMM", Tr);
+        return d.ToString("dd.MM.yyyy", Tr);
+    }
+}
+
+@Html.AntiForgeryToken()
+
+<section class="inbox" id="inbox">
+    <div class="panel list-panel">
+        <div class="list-head">
+            <div class="list-title">
+                <div>
+                    <h1>Gelen Kutusu</h1>
+                    <div class="sub" id="inboxSub">@totalInbox mesaj · @userEmail</div>
+                </div>
+                <span class="count-pill" id="unreadPill">@Model.UnreadMessageCount okunmamış</span>
+            </div>
+            <form asp-controller="Message" asp-action="Inbox" method="get" id="inboxFilterForm">
+                <input type="hidden" name="filter" id="inboxFilter" value="@filter" />
+                <div class="list-tools" style="flex-wrap:wrap;gap:8px">
+                    <div class="list-search @(string.IsNullOrEmpty(Model.SearchText) ? "" : "has-value")" id="listSearchWrap">
+                        <i class="bi bi-search"></i>
+                        <input type="search" name="q" id="listSearch" value="@Model.SearchText" maxlength="200" placeholder="Gönderen, konu veya içerik ara" autocomplete="off" />
+                        <button class="clear" id="listSearchClear" type="button" aria-label="Temizle"><i class="bi bi-x-circle-fill"></i></button>
+                    </div>
+                    <select name="categoryId" id="inboxCategory" asp-items="@(ViewBag.Categories as SelectList)" class="form-select form-select-sm" style="width:auto" aria-label="Kategori">
+                        <option value="">Tüm kategoriler</option>
+                    </select>
+                    <select name="sortOrder" id="inboxSort" class="form-select form-select-sm" style="width:auto" aria-label="Sıralama">
+                        <option value="newest" selected="@(Model.SortOrder == "newest" ? "selected" : null)">En yeni</option>
+                        <option value="oldest" selected="@(Model.SortOrder == "oldest" ? "selected" : null)">En eski</option>
+                    </select>
+                    <button type="submit" class="tool-btn" title="Ara ve filtrele" aria-label="Ara"><i class="bi bi-search"></i></button>
+                </div>
+                <div class="filter-chips" id="filterChips">
+                    @foreach (var chip in chips)
+                    {
+                        <a class="chip @(filter == chip.Key ? "active" : "")" asp-controller="Message" asp-action="Inbox"
+                           asp-route-filter="@chip.Key" asp-route-q="@Model.SearchText" asp-route-categoryId="@Model.SelectedCategoryId" asp-route-sortOrder="@Model.SortOrder">
+                            @chip.Text <span class="n">@chip.Count</span>
+                        </a>
+                    }
+                </div>
+            </form>
+        </div>
+        <div class="bulk-bar">
+            <input type="checkbox" class="m-check" id="checkAll" aria-label="Tümünü seç" />
+            <span class="sel-info" id="selInfo">Tümünü seç</span>
+            <span class="spacer"></span>
+            <button type="button" class="tool-btn" id="bulkRead" title="Okundu olarak işaretle" disabled><i class="bi bi-envelope-open"></i></button>
+            <button type="button" class="tool-btn" id="bulkUnread" title="Okunmadı olarak işaretle" disabled><i class="bi bi-envelope"></i></button>
+            <button type="button" class="tool-btn" id="bulkDelete" title="Sil" disabled><i class="bi bi-trash3"></i></button>
+            <button type="button" class="tool-btn" id="refreshBtn" title="Yenile"><i class="bi bi-arrow-clockwise"></i></button>
+        </div>
+        <div class="msg-list" id="msgList">
+            @foreach (var m in messages)
+            {
+                <article class="msg-item @(m.IsRead ? "" : "unread")" data-id="@m.MessageId" data-href="@Url.Action("Detail", "Message", new { id = m.MessageId })" tabindex="0" title="Mesajı aç" data-unread="@(m.IsRead ? "0" : "1")" data-starred="@(m.IsFavorite ? "1" : "0")">
+                    <div class="lead">
+                        <input type="checkbox" class="m-check row-check" aria-label="Seç" />
+                        <button class="star-btn @(m.IsFavorite ? "on" : "")" type="button" aria-label="Yıldızla / yıldızı kaldır" aria-pressed="@(m.IsFavorite ? "true" : "false")"><i class="bi @(m.IsFavorite ? "bi-star-fill" : "bi-star")"></i></button>
+                    </div>
+                    <span class="avatar @AvatarColor(m.SenderEmail)" style="overflow:hidden">
+                        @if (!string.IsNullOrWhiteSpace(m.SenderImageUrl))
+                        {
+                            <img src="@m.SenderImageUrl" alt="" style="width:100%;height:100%;object-fit:cover" />
+                        }
+                        else
+                        {
+
+                            @m.SenderInitials
+                        }
+                    </span>
+                    <div class="mi-sender">
+                        <span class="sender" title="@m.SenderEmail">@m.SenderName</span>
+                        @if (!m.IsRead)
+                        {
+                            <span class="unread-dot"></span>
+                        }
+                    </div>
+                    <div class="mi-main">
+                        <span class="subject">@m.Subject</span>
+                        <span class="snippet">@m.Preview</span>
+                    </div>
+                    <div class="mi-meta">
+                        @if (!string.IsNullOrWhiteSpace(m.CategoryName))
+                        {
+                            <span class="tag @LabelClass(m.CategoryName)">@m.CategoryName</span>
+                        }
+                    </div>
+                    <span class="time" title="@(m.SentDate?.ToString("d MMMM yyyy, dddd HH:mm", Tr) ?? "—")">@(m.SentDate.HasValue? ShortTime(m.SentDate.Value) : "—")</span>
+                </article>
+            }
+            @if (messages.Count == 0)
+            {
+                <div class="empty-list" id="@(totalInbox == 0 ? "emptyInbox" : "noResults")">
+                    <div class="ic"><i class="bi @(totalInbox == 0 ? "bi-inbox" : "bi-search-heart")"></i></div>
+                    <h6>@(totalInbox == 0 ? "Gelen kutunuz boş" : "Sonuç bulunamadı")</h6>
+                    <div>@(totalInbox == 0 ? "Yeni mesajlar geldiğinde burada listelenecek." : "Arama veya filtre kriterlerini değiştirmeyi deneyin.")</div>
+                </div>
+            }
+        </div>
+        <div class="list-foot">
+            <span class="range" id="rangeInfo">@first–@last / @Model.TotalMessageCount mesaj</span>
+            <div class="pager" id="pager" style="display:flex;align-items:center;gap:8px">
+                @if (Model.CurrentPage > 1)
+                {
+                    <a class="tool-btn" aria-label="Önceki" asp-action="Inbox" asp-route-page="@(Model.CurrentPage - 1)" asp-route-q="@Model.SearchText" asp-route-filter="@filter" asp-route-categoryId="@Model.SelectedCategoryId" asp-route-sortOrder="@Model.SortOrder"><i class="bi bi-chevron-left"></i></a>
+                }
+                <span>@Model.CurrentPage / @Math.Max(1, Model.TotalPages)</span>
+                @if (Model.CurrentPage < Model.TotalPages)
+                {
+                    <a class="tool-btn" aria-label="Sonraki" asp-action="Inbox" asp-route-page="@(Model.CurrentPage + 1)" asp-route-q="@Model.SearchText" asp-route-filter="@filter" asp-route-categoryId="@Model.SelectedCategoryId" asp-route-sortOrder="@Model.SortOrder"><i class="bi bi-chevron-right"></i></a>
+                }
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        (() => {
+            const list = document.getElementById('msgList');
+            const checkAll = document.getElementById('checkAll');
+            const checks = Array.from(list.querySelectorAll('.row-check'));
+            const bulkButtons = ['bulkRead', 'bulkUnread', 'bulkDelete'].map(id => document.getElementById(id));
+            let busy = false;
+            const selected = () => checks.filter(c => c.checked).map(c => c.closest('.msg-item').dataset.id);
+            function updateSelection() {
+                const count = selected().length;
+                checkAll.checked = checks.length > 0 && count === checks.length;
+                checkAll.indeterminate = count > 0 && count < checks.length;
+                checkAll.disabled = busy || checks.length === 0;
+                checks.forEach(c => c.disabled = busy);
+                bulkButtons.forEach(b => b.disabled = busy || count === 0);
+                document.getElementById('selInfo').textContent = count ? `${count} mesaj seçildi` : 'Tümünü seç';
+            }
+            checkAll.addEventListener('change', () => {
+                checks.forEach(c => c.checked = checkAll.checked);
+                updateSelection();
+            });
+            checks.forEach(c => c.addEventListener('change', updateSelection));
+            async function post(url, data) {
+                if (busy) return;
+                busy = true;
+                updateSelection();
+                list.querySelectorAll('.star-btn').forEach(b => b.disabled = true);
+                try {
+                    const body = new URLSearchParams();
+                    Object.entries(data).forEach(([key, value]) => [].concat(value).forEach(v => body.append(key, v)));
+                    body.append('__RequestVerificationToken', document.querySelector('input[name="__RequestVerificationToken"]').value);
+                    const response = await fetch(url, { method: 'POST', body, credentials: 'same-origin' });
+                    if (response.redirected || response.status === 401) { location.reload(); return; }
+                    if (!response.ok || !(await response.json()).success) throw new Error('İşlem başarısız');
+                    location.reload();
+                } catch {
+                    if (window.Mailora && typeof window.Mailora.showToast === 'function')
+                        window.Mailora.showToast('İşlem kaydedilemedi. Tekrar deneyiniz.', 'bi-exclamation-circle');
+                    else alert('İşlem kaydedilemedi. Tekrar deneyiniz.');
+                    busy = false;
+                    list.querySelectorAll('.star-btn').forEach(b => b.disabled = false);
+                    updateSelection();
+                }
+            }
+            bulkButtons[0].addEventListener('click', () => post('@Url.Action("MarkAsRead", "Message")', { ids: selected() }));
+            bulkButtons[1].addEventListener('click', () => post('@Url.Action("MarkAsUnread", "Message")', { ids: selected() }));
+            bulkButtons[2].addEventListener('click', () => {
+                if (confirm('Seçilen mesajlar çöp kutusuna taşınsın mı?'))
+                    post('@Url.Action("Delete", "Message")', { ids: selected() });
+            });
+            list.addEventListener('click', e => {
+                const row = e.target.closest('.msg-item');
+                if (!row || busy) return;
+                if (e.target.closest('.star-btn')) {
+                    post('@Url.Action("ToggleFavorite", "Message")', { id: row.dataset.id, starred: row.dataset.starred !== '1' });
+                    return;
+                }
+                if (e.target.closest('input, button, a')) return;
+                location.href = row.dataset.href;
+            });
+            list.addEventListener('keydown', e => {
+                if (!busy && e.key === 'Enter' && e.target.matches('.msg-item')) location.href = e.target.dataset.href;
+            });
+            updateSelection();
+            const form = document.getElementById('inboxFilterForm');
+            const search = document.getElementById('listSearch');
+            const category = document.getElementById('inboxCategory');
+            const globalSearch = document.getElementById('globalSearch');
+            document.getElementById('listSearchClear').addEventListener('click', () => {
+                search.value = '';
+                form.requestSubmit();
+            });
+            search.addEventListener('input', () => {
+                document.getElementById('listSearchWrap').classList.toggle('has-value', !!search.value);
+            });
+            category.addEventListener('change', () => form.requestSubmit());
+            document.getElementById('inboxSort').addEventListener('change', () => form.requestSubmit());
+            document.getElementById('refreshBtn').addEventListener('click', () => location.reload());
+            if (globalSearch) {
+                globalSearch.value = search.value;
+                globalSearch.addEventListener('keydown', e => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        search.value = globalSearch.value.slice(0, 200);
+                        form.requestSubmit();
+                    }
+                });
+            }
+            if (window.Mailora) {
+                window.Mailora.onSearch = value => { search.value = (value || '').slice(0, 200); };
+                window.Mailora.onLabel = label => {
+                    const option = Array.from(category.options).find(o => o.text === label);
+                    category.value = option ? option.value : '';
+                    form.requestSubmit();
+                };
+                if (typeof window.Mailora.setBadge === 'function')
+                    window.Mailora.setBadge('badgeInbox', @Model.UnreadMessageCount);
+            }
+        })();
+    </script>
+}

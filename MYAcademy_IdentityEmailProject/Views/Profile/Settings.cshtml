@@ -1,0 +1,18 @@
+@model MYAcademy_IdentityEmailProject.Models.ProfileViewModel
+@{
+ Layout = "~/Views/MessageLayout/Index.cshtml";
+ ViewData["Title"] = "Hesap Ayarları";
+ ViewData["ActiveMenu"] = "settings";
+}
+<style>
+.settings-page{width:100%;overflow:auto;padding:28px;color:#303348}.settings-shell{max-width:900px;margin:auto}.settings-card{background:#fff;border:1px solid #E7E5EF;border-radius:16px;padding:24px;margin-top:20px}.settings-row{display:flex;align-items:center;gap:14px;padding:18px 0;border-bottom:1px solid #E7E5EF;flex-wrap:wrap}.settings-row:last-child{border:0}.settings-icon{background:#F1EEFC;color:#7467C7;border-radius:12px;width:42px;height:42px;display:grid;place-items:center;flex:none}.settings-text{flex:1;min-width:0;overflow-wrap:anywhere}.settings-muted{font-size:13px;color:#85899B}
+</style>
+<section class="settings-page"><div class="settings-shell">
+ <h1 style="font-size:26px;font-weight:700">Hesap Ayarları</h1><p class="settings-muted">Hesap bilgilerinizi ve güvenlik seçeneklerinizi yönetin.</p>
+ <div class="settings-card"><h2 style="font-size:18px">Hesap</h2>
+  <div class="settings-row"><span class="settings-icon"><i class="bi bi-person"></i></span><div class="settings-text"><strong>Kişisel bilgiler</strong><div class="settings-muted">@Model.Name @Model.Surname · @Model.Username</div></div><a class="btn btn-outline-secondary btn-sm" asp-controller="Profile" asp-action="Index">Düzenle</a></div>
+  <div class="settings-row"><span class="settings-icon"><i class="bi bi-envelope"></i></span><div class="settings-text"><strong>E-posta adresi</strong><div class="settings-muted">@Model.Email</div></div><span style="color:@(Model.EmailConfirmed ? "#29966F" : "#C2476B")">@(Model.EmailConfirmed ? "Doğrulandı" : "Doğrulanmadı")</span></div>
+  <div class="settings-row"><span class="settings-icon"><i class="bi bi-shield-lock"></i></span><div class="settings-text"><strong>Şifre değiştir</strong><div class="settings-muted">Mevcut şifrenizi güvenli şekilde güncelleyin.</div></div><a class="btn btn-outline-secondary btn-sm" asp-controller="Password" asp-action="ChangePassword">Şifre değiştir</a></div>
+ </div>
+ <div class="settings-card"><h2 style="font-size:18px">Oturum</h2><p class="settings-muted">Bu cihazdaki oturumunuzu sonlandırabilirsiniz.</p><form asp-controller="Logout" asp-action="SignOut" method="post" asp-antiforgery="true"><button class="btn btn-outline-danger" type="submit"><i class="bi bi-box-arrow-right"></i> Çıkış Yap</button></form></div>
+</div></section>

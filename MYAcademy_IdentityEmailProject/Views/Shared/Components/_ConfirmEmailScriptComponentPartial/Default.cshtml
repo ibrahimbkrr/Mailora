@@ -1,0 +1,769 @@
+﻿<script>
+
+    (() => {
+
+        // ==========================================
+        // 1. HTML ELEMENTLERİ
+        // ==========================================
+
+        const form = document.getElementById('verifyForm');
+        const otp = document.getElementById('otp');
+
+        const boxes = Array.from(
+            otp.querySelectorAll('input')
+        );
+
+        const msg = document.getElementById('msg');
+        const btn = document.getElementById('verifyBtn');
+
+        const emailField =
+            document.getElementById('emailField');
+
+        const codeField =
+            document.getElementById('codeField');
+
+        const resendForm =
+            document.getElementById('resendForm');
+
+        const resendBtn =
+            document.getElementById('resendBtn');
+
+        const resendEmailField =
+            document.getElementById('resendEmailField');
+
+        const resendLabel =
+            document.getElementById('resendLabel');
+
+        const resendCd =
+            document.getElementById('resendCd');
+
+        const timer =
+            document.getElementById('timer');
+
+        const timerText =
+            document.getElementById('timerText');
+
+        const timerBar =
+            document.getElementById('timerBar');
+
+        const timerData =
+            document.getElementById('verificationTimerData');
+
+
+        // ==========================================
+        // 2. SAYAÇ DEĞERLERİ
+        // ==========================================
+
+        const CODE_LENGTH = 6;
+
+        const showTimers =
+            timerData.dataset.showTimers === 'true';
+
+        const codeExpiresAt =
+            Number(timerData.dataset.codeExpiresAt) || 0;
+
+        const resendAvailableAt =
+            Number(timerData.dataset.resendAvailableAt) || 0;
+
+        const codeLifetime =
+            Number(timerData.dataset.codeLifetime) || 0;
+
+        const timerEmail =
+            (timerData.dataset.email || '')
+                .trim()
+                .toLowerCase();
+
+        let submitting = false;
+        let resending = false;
+
+        let expired = false;
+        let resendRemaining = 0;
+
+
+        // ==========================================
+        // 3. YARDIMCI METOTLAR
+        // ==========================================
+
+        function getCode() {
+
+            return boxes
+                .map(box => box.value)
+                .join('');
+        }
+
+
+        function isEmailValid() {
+
+            return emailField.value.trim() !== '' &&
+                emailField.validity.valid;
+        }
+
+
+        function canShowTimers() {
+
+            return showTimers &&
+                timerEmail !== '' &&
+                emailField.value.trim().toLowerCase() ===
+                timerEmail;
+        }
+
+
+        function formatTime(seconds) {
+
+            const minutes = Math.floor(seconds / 60);
+            const remainingSeconds = seconds % 60;
+
+            return String(minutes).padStart(2, '0') +
+                ':' +
+                String(remainingSeconds).padStart(2, '0');
+        }
+
+
+        function getRemainingSeconds(timestamp) {
+
+            if (!timestamp) {
+                return 0;
+            }
+
+            return Math.max(
+                0,
+                Math.ceil(
+                    (timestamp - Date.now()) / 1000
+                )
+            );
+        }
+
+
+        // ==========================================
+        // 4. HATA MESAJLARI
+        // ==========================================
+
+        function setError(message) {
+
+            otp.classList.remove('is-valid');
+
+            otp.classList.toggle(
+                'is-invalid',
+                Boolean(message)
+            );
+
+            msg.className =
+                'msg' + (message ? ' err' : '');
+
+            msg.textContent = message || '';
+
+            if (message) {
+
+                otp.classList.remove('shake');
+
+                void otp.offsetWidth;
+
+                otp.classList.add('shake');
+            }
+        }
+
+
+        function clearServerErrors() {
+
+            const summary = form.querySelector(
+                '.validation-summary-errors'
+            );
+
+            if (summary) {
+
+                summary.classList.remove(
+                    'validation-summary-errors'
+                );
+
+                summary.classList.add(
+                    'validation-summary-valid'
+                );
+            }
+
+            form.querySelectorAll(
+                '.field-validation-error'
+            ).forEach(error => {
+
+                error.textContent = '';
+
+                error.classList.remove(
+                    'field-validation-error'
+                );
+
+                error.classList.add(
+                    'field-validation-valid'
+                );
+            });
+
+            form.querySelectorAll(
+                '.input-validation-error'
+            ).forEach(input => {
+
+                input.classList.remove(
+                    'input-validation-error'
+                );
+            });
+        }
+
+
+        // ==========================================
+        // 5. BUTONLARI GÜNCELLE
+        // ==========================================
+
+        function refresh() {
+
+            boxes.forEach(box => {
+
+                box.classList.toggle(
+                    'filled',
+                    Boolean(box.value)
+                );
+            });
+
+            codeField.value = getCode();
+
+            const isCodeComplete =
+                boxes.every(box =>
+                    /^[0-9]$/.test(box.value)
+                );
+
+            btn.disabled =
+                submitting ||
+                resending ||
+                expired ||
+                !isCodeComplete ||
+                !isEmailValid();
+
+            resendBtn.disabled =
+                submitting ||
+                resending ||
+                resendRemaining > 0 ||
+                !isEmailValid();
+
+            boxes.forEach(box => {
+
+                box.readOnly =
+                    submitting ||
+                    resending ||
+                    expired;
+            });
+
+            emailField.readOnly =
+                submitting || resending;
+        }
+
+
+        // ==========================================
+        // 6. GERÇEK SAYAÇLAR
+        // ==========================================
+
+        function updateTimers() {
+
+            if (!canShowTimers()) {
+
+                timer.hidden = true;
+
+                expired = false;
+                resendRemaining = 0;
+
+                resendCd.textContent = '';
+
+                timer.classList.remove(
+                    'low',
+                    'expired'
+                );
+
+                refresh();
+
+                return;
+            }
+
+
+            // Kod geçerlilik süresi
+
+            if (codeExpiresAt > 0) {
+
+                timer.hidden = false;
+
+                const remaining =
+                    getRemainingSeconds(codeExpiresAt);
+
+                expired = remaining === 0;
+
+                timerText.textContent =
+                    expired
+                        ? 'Süresi doldu'
+                        : formatTime(remaining);
+
+                const percentage =
+                    codeLifetime > 0
+                        ? Math.min(
+                            100,
+                            (remaining / codeLifetime) * 100
+                        )
+                        : 0;
+
+                timerBar.style.width =
+                    percentage + '%';
+
+                timer.classList.toggle(
+                    'low',
+                    remaining <= 60 && remaining > 0
+                );
+
+                timer.classList.toggle(
+                    'expired',
+                    expired
+                );
+
+            } else {
+
+                timer.hidden = true;
+                expired = false;
+            }
+
+
+            // Yeniden gönderim süresi
+
+            resendRemaining =
+                getRemainingSeconds(
+                    resendAvailableAt
+                );
+
+            resendCd.textContent =
+                resendRemaining > 0
+                    ? '(' + formatTime(resendRemaining) + ')'
+                    : '';
+
+            refresh();
+        }
+
+
+        // ==========================================
+        // 7. RAKAMLARI KUTULARA DAĞIT
+        // ==========================================
+
+        function fillFrom(index, digits) {
+
+            const values = digits
+                .slice(0, CODE_LENGTH - index)
+                .split('');
+
+            values.forEach((digit, i) => {
+
+                boxes[index + i].value = digit;
+            });
+
+            const nextIndex = Math.min(
+                index + values.length,
+                CODE_LENGTH - 1
+            );
+
+            boxes[nextIndex].focus();
+
+            refresh();
+        }
+
+
+        // ==========================================
+        // 8. OTP KUTULARI
+        // ==========================================
+
+        boxes.forEach((box, index) => {
+
+            box.addEventListener('focus', () => {
+
+                box.select();
+            });
+
+
+            box.addEventListener('input', () => {
+
+                if (submitting || resending || expired) {
+                    return;
+                }
+
+                const digits = box.value.replace(
+                    /[^0-9]/g,
+                    ''
+                );
+
+                box.value = '';
+
+                setError('');
+
+                clearServerErrors();
+
+                if (!digits) {
+
+                    refresh();
+
+                    return;
+                }
+
+                if (digits.length >= CODE_LENGTH) {
+
+                    fillFrom(0, digits);
+
+                } else {
+
+                    fillFrom(index, digits);
+                }
+            });
+
+
+            box.addEventListener('keydown', event => {
+
+                if (submitting || resending || expired) {
+
+                    event.preventDefault();
+
+                    return;
+                }
+
+
+                // Backspace
+
+                if (event.key === 'Backspace') {
+
+                    setError('');
+
+                    if (!box.value && index > 0) {
+
+                        event.preventDefault();
+
+                        boxes[index - 1].value = '';
+
+                        boxes[index - 1].focus();
+
+                        refresh();
+                    }
+                }
+
+
+                // Sol ok
+
+                if (event.key === 'ArrowLeft' &&
+                    index > 0) {
+
+                    event.preventDefault();
+
+                    boxes[index - 1].focus();
+                }
+
+
+                // Sağ ok
+
+                if (event.key === 'ArrowRight' &&
+                    index < CODE_LENGTH - 1) {
+
+                    event.preventDefault();
+
+                    boxes[index + 1].focus();
+                }
+
+
+                // Yalnızca rakam
+
+                if (
+                    event.key.length === 1 &&
+                    !/^[0-9]$/.test(event.key) &&
+                    !event.ctrlKey &&
+                    !event.metaKey &&
+                    !event.altKey
+                ) {
+
+                    event.preventDefault();
+                }
+
+
+                // Enter
+
+                if (event.key === 'Enter') {
+
+                    event.preventDefault();
+
+                    if (!btn.disabled) {
+
+                        form.requestSubmit();
+                    }
+                }
+            });
+
+
+            // Kopyala - Yapıştır
+
+            box.addEventListener('paste', event => {
+
+                event.preventDefault();
+
+                if (submitting || resending || expired) {
+                    return;
+                }
+
+                const clipboardData =
+                    event.clipboardData ||
+                    window.clipboardData;
+
+                if (!clipboardData) {
+                    return;
+                }
+
+                const digits = clipboardData
+                    .getData('text')
+                    .replace(/[^0-9]/g, '');
+
+                if (!digits) {
+
+                    setError(
+                        'Panodaki metinde rakam bulunamadı.'
+                    );
+
+                    return;
+                }
+
+                setError('');
+
+                clearServerErrors();
+
+                if (digits.length >= CODE_LENGTH) {
+
+                    fillFrom(0, digits);
+
+                } else {
+
+                    fillFrom(index, digits);
+                }
+            });
+        });
+
+
+        // ==========================================
+        // 9. E-POSTA ALANI DEĞİŞTİĞİNDE
+        // ==========================================
+
+        emailField.addEventListener('input', () => {
+
+            boxes.forEach(box => {
+
+                box.value = '';
+            });
+
+            resendEmailField.value = '';
+
+            setError('');
+
+            clearServerErrors();
+
+            updateTimers();
+        });
+
+
+        // ==========================================
+        // 10. YENİDEN KOD GÖNDERME
+        // ==========================================
+
+        resendForm.addEventListener('submit', event => {
+
+            updateTimers();
+
+            if (
+                resending ||
+                submitting ||
+                resendRemaining > 0
+            ) {
+
+                event.preventDefault();
+
+                return;
+            }
+
+            if (!isEmailValid()) {
+
+                event.preventDefault();
+
+                setError(
+                    'Geçerli bir e-posta adresi giriniz.'
+                );
+
+                emailField.focus();
+
+                return;
+            }
+
+            resendEmailField.value =
+                emailField.value.trim();
+
+            resending = true;
+
+            setError('');
+
+            clearServerErrors();
+
+            resendLabel.textContent =
+                'Gönderiliyor...';
+
+            resendCd.textContent = '';
+
+            refresh();
+
+            // Gerçek POST işlemi gerçekleşir.
+        });
+
+
+        // ==========================================
+        // 11. DOĞRULAMA FORMU
+        // ==========================================
+
+        form.addEventListener('submit', event => {
+
+            updateTimers();
+
+            if (submitting || resending) {
+
+                event.preventDefault();
+
+                return;
+            }
+
+            if (expired) {
+
+                event.preventDefault();
+
+                setError(
+                    'Kodun süresi doldu. Yeni bir kod isteyiniz.'
+                );
+
+                return;
+            }
+
+            if (!isEmailValid()) {
+
+                event.preventDefault();
+
+                setError(
+                    'Geçerli bir e-posta adresi giriniz.'
+                );
+
+                emailField.focus();
+
+                return;
+            }
+
+            const code = getCode();
+
+            const isCodeComplete =
+                boxes.every(box =>
+                    /^[0-9]$/.test(box.value)
+                );
+
+            if (!isCodeComplete ||
+                !/^[0-9]{6}$/.test(code)) {
+
+                event.preventDefault();
+
+                setError(
+                    'Lütfen 6 haneli doğrulama kodunu giriniz.'
+                );
+
+                const firstEmpty = boxes.find(
+                    box => !/^[0-9]$/.test(box.value)
+                );
+
+                if (firstEmpty) {
+
+                    firstEmpty.focus();
+                }
+
+                return;
+            }
+
+            codeField.value = code;
+
+            setError('');
+
+            clearServerErrors();
+
+            submitting = true;
+
+            btn.classList.add('loading');
+
+            btn.innerHTML =
+                '<span class="spinner-sm"></span>' +
+                '<span>Doğrulanıyor...</span>';
+
+            refresh();
+
+            // Gerçek POST işlemi gerçekleşir.
+        });
+
+
+        // ==========================================
+        // 12. SAYFAYA GERİ DÖNÜLDÜĞÜNDE
+        // ==========================================
+
+        window.addEventListener('pageshow', () => {
+
+            submitting = false;
+            resending = false;
+
+            btn.classList.remove('loading');
+
+            btn.innerHTML =
+                '<i class="bi bi-shield-check"></i>' +
+                '<span>Hesabımı Doğrula</span>';
+
+            resendLabel.textContent =
+                'Tekrar gönder';
+
+            boxes.forEach(box => {
+
+                box.value = '';
+            });
+
+            codeField.value = '';
+
+            resendEmailField.value = '';
+
+            updateTimers();
+        });
+
+
+        // ==========================================
+        // 13. SAYFA BAŞLANGICI
+        // ==========================================
+
+        boxes.forEach(box => {
+
+            box.value = '';
+        });
+
+        codeField.value = '';
+
+        resendEmailField.value = '';
+
+        updateTimers();
+
+
+        // Sayaçları her saniye güncelle
+
+        setInterval(updateTimers, 1000);
+
+
+        // İlk odaklanma
+
+        if (window.innerWidth >= 576) {
+
+            if (isEmailValid() && !expired) {
+
+                boxes[0].focus();
+
+            } else {
+
+                emailField.focus();
+            }
+        }
+
+    })();
+
+</script>

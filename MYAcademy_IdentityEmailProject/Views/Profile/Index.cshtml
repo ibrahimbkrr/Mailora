@@ -1,0 +1,78 @@
+@model MYAcademy_IdentityEmailProject.Models.ProfileViewModel
+@{
+    Layout = "~/Views/MessageLayout/Index.cshtml";
+    ViewData["Title"] = "Profilim";
+    ViewData["ActiveMenu"] = "profile";
+}
+<style>
+.profile-page{width:100%;min-width:0;overflow:auto;padding:28px;color:#303348}
+.profile-shell{max-width:980px;margin:auto;display:grid;gap:20px}
+.profile-card{background:#fff;border:1px solid #E7E5EF;border-radius:18px;overflow:hidden}
+.profile-cover{height:115px;background:radial-gradient(circle at 85% 0, #ffffff88 0 18%, transparent 19%),linear-gradient(110deg,#D9D0F7,#F1EEFC)}
+.profile-head{display:flex;align-items:center;gap:18px;padding:22px;flex-wrap:wrap}
+.profile-avatar{width:88px;height:88px;border-radius:50%;background:#F1EEFC;color:#7467C7;display:grid;place-items:center;font-size:28px;font-weight:700;overflow:hidden;flex:none}
+.profile-avatar img{width:100%;height:100%;object-fit:cover}
+.profile-muted{color:#85899B;font-size:13px;overflow-wrap:anywhere}
+.profile-content{padding:24px}.profile-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.profile-field{display:grid;gap:6px;min-width:0}.profile-field label{font-weight:600;font-size:13px}
+.profile-field input,.profile-field textarea{width:100%;border:1px solid #E7E5EF;border-radius:10px;padding:11px 13px;background:#fff;color:#303348;outline:none}
+.profile-field input:focus,.profile-field textarea:focus{border-color:#8B7FD6;box-shadow:0 0 0 3px #F1EEFC}
+.profile-field input[readonly]{background:#F8F7FC;color:#85899B}.profile-field textarea{resize:vertical;min-height:110px}
+.profile-primary{border:0;border-radius:10px;background:#8B7FD6;color:white;padding:12px 18px;font-weight:600}
+.profile-primary:hover{background:#7467C7}.profile-error,.profile-page .field-validation-error{color:#C2476B;font-size:13px}
+.profile-page .validation-summary-valid{display:none}.profile-actions{display:flex;justify-content:flex-end;gap:12px;flex-wrap:wrap}
+@@media(max-width:650px){.profile-page{padding:14px}.profile-grid{grid-template-columns:1fr}.profile-content{padding:18px}}
+</style>
+<section class="profile-page">
+ <div class="profile-shell">
+  <header><h1 style="font-size:26px;font-weight:700">Profilim</h1><p class="profile-muted">Kişisel bilgilerinizi ve profil fotoğrafınızı yönetin.</p></header>
+  @if (TempData["ProfileSuccess"] is string success) { <div class="alert alert-success" role="status">@success</div> }
+  @if (TempData["ProfileError"] is string error) { <div class="alert alert-danger" role="alert">@error</div> }
+  <div class="profile-card">
+   <div class="profile-cover"></div>
+   <div class="profile-head">
+    <div class="profile-avatar" id="profileAvatar">
+     @if (!string.IsNullOrWhiteSpace(Model.ImageUrl)) { <img src="@Model.ImageUrl" alt="Profil fotoğrafı" /> } else { @Model.Initials }
+    </div>
+    <div style="flex:1;min-width:0"><h2 style="font-size:20px;font-weight:700">@Model.Name @Model.Surname</h2><div class="profile-muted">@Model.Email</div>
+     <div style="font-size:13px;color:@(Model.EmailConfirmed ? "#29966F" : "#C2476B")"><i class="bi bi-shield-check"></i> @(Model.EmailConfirmed ? "Doğrulanmış hesap" : "E-posta doğrulanmadı")</div>
+    </div>
+    @if (!string.IsNullOrWhiteSpace(Model.ImageUrl)) {
+     <form asp-action="RemovePhoto" asp-controller="Profile" method="post" asp-antiforgery="true" onsubmit="return confirm('Profil fotoğrafınız kaldırılsın mı?');"><button class="btn btn-outline-danger btn-sm" type="submit"><i class="bi bi-trash3"></i> Fotoğrafı kaldır</button></form>
+    }
+   </div>
+  </div>
+  <form class="profile-card profile-content" asp-controller="Profile" asp-action="Index" asp-antiforgery="true" method="post" enctype="multipart/form-data" id="profileForm">
+   <h2 style="font-size:18px;font-weight:700">Kişisel bilgiler</h2><p class="profile-muted">Adınızı, soyadınızı ve profilinizi düzenleyin.</p><hr />
+   <div asp-validation-summary="ModelOnly" class="profile-error" role="alert"></div>
+   <div class="profile-grid">
+    <div class="profile-field"><label asp-for="Name"></label><input asp-for="Name" maxlength="50" required /><span asp-validation-for="Name"></span></div>
+    <div class="profile-field"><label asp-for="Surname"></label><input asp-for="Surname" maxlength="50" required /><span asp-validation-for="Surname"></span></div>
+    <div class="profile-field"><label for="profileUsername">Kullanıcı adı</label><input id="profileUsername" value="@Model.Username" readonly /></div>
+    <div class="profile-field"><label for="profileEmail">E-posta</label><input id="profileEmail" value="@Model.Email" readonly /></div>
+   </div>
+   <div class="profile-field mt-3"><label asp-for="Description"></label><textarea asp-for="Description" maxlength="500" placeholder="Kendiniz hakkında kısa bir açıklama..."></textarea><span asp-validation-for="Description"></span></div>
+   <div class="profile-field mt-3"><label asp-for="ProfileImage"></label><input asp-for="ProfileImage" type="file" accept=".jpg,.jpeg,.png,.webp" id="profileImage" /><span class="profile-muted">JPG, PNG, WEBP · En fazla 2 MB. Fotoğraf kaydedildiğinde güncellenir.</span><span asp-validation-for="ProfileImage"></span><span id="photoError" class="profile-error" role="alert"></span></div>
+   <hr /><div class="profile-actions"><a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a><button type="submit" class="profile-primary" id="profileSave"><i class="bi bi-check2"></i> Değişiklikleri Kaydet</button></div>
+  </form>
+  <div class="profile-card profile-content"><h2 style="font-size:18px">Hesap ve güvenlik</h2><p class="profile-muted">Şifre ve doğrulama durumunuzu yönetin.</p><a asp-controller="Profile" asp-action="Settings" class="btn btn-outline-secondary"><i class="bi bi-gear"></i> Hesap ayarları</a> <a asp-controller="Password" asp-action="ChangePassword" class="btn btn-outline-secondary"><i class="bi bi-shield-lock"></i> Şifre değiştir</a></div>
+ </div>
+</section>
+@section Scripts {
+<script>
+(() => {
+ const input = document.getElementById('profileImage'), avatar = document.getElementById('profileAvatar'), error = document.getElementById('photoError');
+ const initial = avatar.cloneNode(true); let url = null;
+ input.addEventListener('change', () => {
+  if (url) URL.revokeObjectURL(url); url = null; error.textContent = '';
+  avatar.replaceChildren(...Array.from(initial.cloneNode(true).childNodes));
+  const file = input.files[0]; if (!file) return;
+  if (file.size > 2 * 1024 * 1024 || !/\.(jpe?g|png|webp)$/i.test(file.name)) { error.textContent = 'En fazla 2 MB boyutunda JPG, PNG veya WEBP seçiniz.'; input.value = ''; return; }
+  url = URL.createObjectURL(file); const img = document.createElement('img'); img.alt = 'Fotoğraf önizlemesi'; img.src = url; avatar.replaceChildren(img);
+ });
+ const form = document.getElementById('profileForm'), save = document.getElementById('profileSave');
+ form.addEventListener('submit', () => { save.disabled = true; save.textContent = 'Kaydediliyor…'; });
+ window.addEventListener('pageshow', () => { save.disabled = false; save.textContent = 'Değişiklikleri Kaydet'; });
+})();
+</script>
+}

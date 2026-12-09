@@ -1,0 +1,154 @@
+﻿@model int
+
+@{
+    Layout = null;
+
+    var title = Model switch
+    {
+        401 => "Oturum Açmanız Gerekiyor",
+        403 => "Erişim Engellendi",
+        404 => "Sayfa Bulunamadı",
+        _ => "Bir Hata Oluştu"
+    };
+
+    var description = Model switch
+    {
+        401 => "Bu sayfaya erişebilmek için hesabınıza giriş yapmalısınız.",
+        403 => "Bu sayfaya erişmek için gerekli yetkiye sahip değilsiniz.",
+        404 => "Aradığınız sayfa kaldırılmış veya adresi değiştirilmiş olabilir.",
+        _ => "Lütfen daha sonra tekrar deneyiniz."
+    };
+
+    var icon = Model switch
+    {
+        401 => "bi-person-lock",
+        403 => "bi-shield-lock",
+        404 => "bi-search",
+        _ => "bi-exclamation-circle"
+    };
+}
+
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+
+    @await Component.InvokeAsync("_LoginHeaderComponentPartial")
+
+    <style>
+
+        .error-code {
+            font-size: 88px;
+            font-weight: 800;
+            color: var(--primary);
+            text-align: center;
+            line-height: 1.2;
+            letter-spacing: -5px;
+            margin-bottom: 15px;
+        }
+
+        .error-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 28px;
+        }
+
+            .error-actions a {
+                text-decoration: none;
+            }
+
+        .error-secondary {
+            display: block;
+            padding: 14px;
+            border: 1px solid var(--border);
+            border-radius: 13px;
+            text-align: center;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+            .error-secondary:hover {
+                background: var(--lavender);
+            }
+
+    </style>
+
+</head>
+
+<body>
+
+    <div class="auth-bg" aria-hidden="true">
+        <span class="g1"></span>
+        <span class="g2"></span>
+        <span class="g3"></span>
+    </div>
+
+    <main class="page">
+
+        @await Component.InvokeAsync("_LoginBrandComponentPartial")
+
+        <section class="card-x">
+
+            <div class="login-icon" aria-hidden="true">
+                <i class="bi @icon"></i>
+            </div>
+
+            <div class="error-code">
+                @Model
+            </div>
+
+            <h1>@title</h1>
+
+            <p class="sub">
+                @description
+            </p>
+
+            <div class="error-actions">
+
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <a asp-controller="Message"
+                       asp-action="Inbox"
+                       class="btn-primary-x">
+
+                        <i class="bi bi-inbox"></i>
+
+                        Gelen Kutusuna Dön
+
+                    </a>
+                }
+                else
+                {
+                    <a asp-controller="Login"
+                       asp-action="SignIn"
+                       class="btn-primary-x">
+
+                        <i class="bi bi-box-arrow-in-right"></i>
+
+                        Giriş Yap
+
+                    </a>
+
+                    <a asp-controller="Register"
+                       asp-action="SignUp"
+                       class="error-secondary">
+
+                        Hesap Oluştur
+
+                    </a>
+                }
+
+            </div>
+
+        </section>
+
+        <div class="page-foot">
+            © 2026 Mailora · Tüm hakları saklıdır.
+        </div>
+
+    </main>
+
+</body>
+
+</html>

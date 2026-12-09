@@ -1,0 +1,440 @@
+﻿@model MYAcademy_IdentityEmailProject.Models.ConfirmEmailViewModel
+
+<style>
+    .email-field {
+        max-width: 400px;
+        margin: 20px auto 0;
+        text-align: left;
+    }
+
+        .email-field label {
+            display: block;
+            margin-bottom: 7px;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+    .email-input {
+        width: 100%;
+        height: 48px;
+        padding: 0 14px;
+        border: 1.5px solid var(--border);
+        border-radius: 13px;
+        background: var(--bg);
+        color: var(--text);
+        font-family: inherit;
+        font-size: 14px;
+        outline: none;
+        transition: border-color .2s, box-shadow .2s;
+    }
+
+        .email-input:focus {
+            border-color: #BFB6EE;
+            background: #fff;
+            box-shadow: 0 0 0 4px rgba(139, 127, 214, .14);
+        }
+
+    .server-validation {
+        display: block;
+        color: var(--danger);
+        font-size: 12.5px;
+        margin-top: 6px;
+    }
+
+    .field-validation-valid {
+        display: none;
+    }
+
+    .validation-summary-valid {
+        display: none;
+    }
+
+    .server-summary {
+        margin: 16px auto 0;
+        padding: 12px 14px;
+        max-width: 400px;
+        border-radius: 12px;
+        background: var(--rose);
+        color: var(--danger);
+        font-size: 13px;
+        text-align: left;
+    }
+
+        .server-summary ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+    .input-validation-error {
+        border-color: #EFAFC3;
+        background: #FFF8FA;
+    }
+
+    .verification-success,
+    .verification-warning,
+    .verification-info {
+        max-width: 400px;
+        margin: 16px auto 0;
+        padding: 12px 14px;
+        border-radius: 12px;
+        font-size: 12.5px;
+        line-height: 1.6;
+        text-align: left;
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+    }
+
+    .verification-success {
+        background: var(--mint);
+        color: var(--success);
+    }
+
+    .verification-warning {
+        background: var(--peach);
+        color: #B56A43;
+    }
+
+    .verification-info {
+        background: var(--blue);
+        color: #4A7CC2;
+    }
+
+        .verification-success i,
+        .verification-warning i,
+        .verification-info i {
+            flex-shrink: 0;
+            font-size: 15px;
+            margin-top: 1px;
+        }
+
+    [hidden] {
+        display: none !important;
+    }
+</style>
+
+<div id="verifyView">
+
+    <!-- E-posta simgesi -->
+
+    <div class="mail-ic" aria-hidden="true">
+
+        <span class="dot d1"></span>
+        <span class="dot d2"></span>
+        <span class="dot d3"></span>
+
+        <div class="circle">
+            <i class="bi bi-envelope-open-heart"></i>
+        </div>
+
+        <span class="badge-ic">
+            <i class="bi bi-shield-check"></i>
+        </span>
+
+    </div>
+
+
+    <!-- Sayfa başlığı -->
+
+    <h1>E-posta Adresinizi Doğrulayın</h1>
+
+    <p class="sub">
+        E-posta adresinize gelen
+        6 haneli doğrulama kodunu aşağıya girin.
+    </p>
+
+
+    <!-- Başarı mesajı -->
+    @if (TempData["VerificationSuccess"] is string successMessage)
+    {
+        <div class="verification-success" role="status">
+
+            <i class="bi bi-check-circle-fill"></i>
+
+            <span>@successMessage</span>
+
+        </div>
+    }
+
+
+    <!-- Uyarı mesajı -->
+    @if (TempData["VerificationWarning"] is string warningMessage)
+    {
+        <div class="verification-warning" role="alert">
+
+            <i class="bi bi-exclamation-circle-fill"></i>
+
+            <span>@warningMessage</span>
+
+        </div>
+    }
+
+
+    <!-- Bilgilendirme mesajı -->
+    @if (TempData["VerificationInfo"] is string infoMessage)
+    {
+        <div class="verification-info" role="status">
+
+            <i class="bi bi-info-circle-fill"></i>
+
+            <span>@infoMessage</span>
+
+        </div>
+    }
+
+
+    <!-- Sunucudan gelen sayaç bilgileri -->
+
+    <div id="verificationTimerData"
+         data-show-timers="@(Model.ShowTimers ? "true" : "false")"
+         data-code-expires-at="@Model.CodeExpiresAt"
+         data-resend-available-at="@Model.ResendAvailableAt"
+         data-code-lifetime="@Model.CodeLifetimeSeconds"
+         data-email="@Model.Email"
+         hidden>
+    </div>
+
+
+    <!-- Doğrulama formu -->
+
+    <form id="verifyForm"
+          asp-controller="ConfirmEmail"
+          asp-action="ConfirmEmail"
+          asp-antiforgery="true"
+          method="post"
+          autocomplete="off"
+          novalidate>
+
+        <div asp-validation-summary="ModelOnly"
+             class="server-summary"
+             role="alert">
+        </div>
+
+
+        <!-- E-posta adresi -->
+
+        <div class="email-field">
+
+            <label asp-for="Email"
+                   for="emailField">
+            </label>
+
+            <input asp-for="Email"
+                   type="email"
+                   id="emailField"
+                   class="email-input"
+                   placeholder="E-posta adresiniz"
+                   autocomplete="email"
+                   maxlength="256"
+                   required />
+
+            <span asp-validation-for="Email"
+                  class="server-validation">
+            </span>
+
+        </div>
+
+
+        <!-- Doğrulama kodu -->
+
+        <input type="hidden"
+               name="ConfirmCode"
+               id="codeField"
+               value="" />
+
+
+        <!-- OTP kutuları -->
+
+        <div class="otp"
+             id="otp"
+             role="group"
+             aria-label="6 haneli doğrulama kodu">
+
+            <input type="text"
+                   inputmode="numeric"
+                   autocomplete="one-time-code"
+                   aria-label="1. hane" />
+
+            <input type="text"
+                   inputmode="numeric"
+                   aria-label="2. hane" />
+
+            <input type="text"
+                   inputmode="numeric"
+                   aria-label="3. hane" />
+
+            <span class="sep"
+                  aria-hidden="true">
+            </span>
+
+            <input type="text"
+                   inputmode="numeric"
+                   aria-label="4. hane" />
+
+            <input type="text"
+                   inputmode="numeric"
+                   aria-label="5. hane" />
+
+            <input type="text"
+                   inputmode="numeric"
+                   aria-label="6. hane" />
+
+        </div>
+
+
+        <!-- JavaScript hata mesajı -->
+
+        <p class="msg"
+           id="msg"
+           aria-live="polite">
+        </p>
+
+
+        <!-- Backend hata mesajı -->
+
+        <span asp-validation-for="ConfirmCode"
+              class="server-validation">
+        </span>
+
+
+        <!-- Kod geçerlilik sayacı -->
+
+        <div class="timer"
+             id="timer"
+             hidden>
+
+            <div class="timer-row">
+
+                <span>
+                    <i class="bi bi-clock"></i>
+                    Kodun geçerlilik süresi
+                </span>
+
+                <b id="timerText">--:--</b>
+
+            </div>
+
+            <div class="bar">
+
+                <span id="timerBar"
+                      style="width: 0%">
+                </span>
+
+            </div>
+
+        </div>
+
+
+        <!-- Doğrulama butonu -->
+
+        <button type="submit"
+                class="btn-primary-x"
+                id="verifyBtn"
+                disabled>
+
+            <i class="bi bi-shield-check"></i>
+
+            <span>Hesabımı Doğrula</span>
+
+        </button>
+
+    </form>
+
+
+    <!-- JavaScript uyarısı -->
+
+    <noscript>
+
+        <div class="verification-warning" role="alert">
+
+            <i class="bi bi-exclamation-circle-fill"></i>
+
+            <span>
+                Doğrulama işlemini gerçekleştirmek için
+                tarayıcınızda JavaScript'i etkinleştiriniz.
+            </span>
+
+        </div>
+
+    </noscript>
+
+
+    <!-- Yeniden kod gönderme formu -->
+
+    <div class="resend" id="resend">
+
+        <form id="resendForm"
+              asp-controller="ConfirmEmail"
+              asp-action="ResendVerificationCode"
+              asp-antiforgery="true"
+              method="post">
+
+            <input type="hidden"
+                   name="Email"
+                   id="resendEmailField"
+                   value="" />
+
+            Kodu almadınız mı?
+
+            <button type="submit"
+                    id="resendBtn"
+                    disabled>
+
+                <span id="resendLabel">Tekrar gönder</span>
+
+                <span class="cd"
+                      id="resendCd">
+                </span>
+
+            </button>
+
+        </form>
+
+    </div>
+
+
+    <!-- Bilgilendirme alanı -->
+
+    <div class="tip">
+
+        <i class="bi bi-info-circle-fill"></i>
+
+        <span>
+            E-postayı göremiyorsanız
+            <b>Spam</b> veya
+            <b>Gereksiz</b> klasörünü kontrol edin.
+
+            Kodu kimseyle paylaşmayın;
+            Mailora ekibi sizden asla kod istemez.
+        </span>
+
+    </div>
+
+
+    <!-- Alt bağlantılar -->
+
+    <div class="card-foot">
+
+        <a asp-controller="Login"
+           asp-action="SignIn">
+
+            <i class="bi bi-arrow-left"></i>
+
+            Giriş sayfasına dön
+
+        </a>
+
+        <span class="mx-2">·</span>
+
+        <a asp-controller="Register"
+           asp-action="SignUp">
+
+            Kayıt ol
+
+        </a>
+
+    </div>
+
+</div>

@@ -1,0 +1,336 @@
+﻿@model MYAcademy_IdentityEmailProject.Models.SidebarViewModel
+
+@{
+    var activeMenu = ViewData["ActiveMenu"]?.ToString();
+
+    int? selectedCategoryId = null;
+
+    if (int.TryParse(
+        Context.Request.Query["categoryId"].ToString(),
+        out var categoryId))
+    {
+        selectedCategoryId = categoryId;
+    }
+}
+
+<style>
+
+    .btn-compose {
+        text-decoration: none;
+    }
+
+    .side-labels .category-link {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        text-decoration: none;
+    }
+
+        .side-labels .category-link .lbl {
+            flex: 1;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .side-labels .category-link.active {
+            background: #F1EEFC;
+            color: #7467C7;
+            border-radius: 8px;
+        }
+
+    .sidebar-category-count {
+        font-size: 11px;
+        color: #85899B;
+        margin-left: auto;
+    }
+
+</style>
+
+<aside class="app-sidebar"
+       id="appSidebar"
+       aria-label="Ana menü">
+
+    <!-- LOGO -->
+
+    <a class="brand"
+       asp-controller="Message"
+       asp-action="Inbox">
+
+        <div class="brand-logo">
+            <i class="bi bi-envelope-paper-heart-fill"></i>
+        </div>
+
+        <div class="brand-name">
+            Mail<span>ora</span>
+        </div>
+
+    </a>
+
+
+    <!-- YENİ MESAJ -->
+
+    <a class="btn-compose"
+       asp-controller="Message"
+       asp-action="CreateMessage"
+       data-tip="Yeni Mesaj">
+
+        <i class="bi bi-pencil-square"></i>
+
+        <span class="lbl">Yeni Mesaj</span>
+
+    </a>
+
+
+    <!-- ANA MENÜ -->
+
+    <div class="nav-section-title">Menü</div>
+
+    <ul class="side-nav">
+
+        <!-- Dashboard -->
+        <!-- Dashboard -->
+
+        <li>
+            <a class="side-link @(activeMenu == "dashboard" ? "active" : "")"
+               asp-controller="Dashboard"
+               asp-action="Index"
+               data-menu="dashboard"
+               data-tip="Dashboard">
+
+                <i class="bi bi-grid-1x2"></i>
+
+                <span class="lbl">Dashboard</span>
+
+            </a>
+        </li>
+
+
+        <!-- Gelen Kutusu -->
+
+        <li>
+            <a class="side-link @(activeMenu == "inbox" ? "active" : "")"
+               asp-controller="Message"
+               asp-action="Inbox"
+               data-menu="inbox"
+               data-tip="Gelen Kutusu">
+
+                <i class="bi bi-inbox"></i>
+
+                <span class="lbl">Gelen Kutusu</span>
+
+                <span class="side-badge"
+                      id="dbBadgeInbox">
+
+                    @(Model.UnreadMessageCount > 0
+                                        ? Model.UnreadMessageCount.ToString()
+                                        : "")
+
+                </span>
+
+            </a>
+        </li>
+
+
+        <!-- Gönderilenler -->
+
+        <li>
+            <a class="side-link @(activeMenu == "sent" ? "active" : "")"
+               asp-controller="Message"
+               asp-action="Sendbox"
+               data-menu="sent"
+               data-tip="Gönderilenler">
+
+                <i class="bi bi-send"></i>
+
+                <span class="lbl">Gönderilenler</span>
+
+            </a>
+        </li>
+
+
+        <!-- Taslaklar -->
+
+        <li>
+            <a class="side-link @(activeMenu == "drafts" ? "active" : "")"
+               asp-controller="Message"
+               asp-action="Drafts"
+               data-menu="drafts"
+               data-tip="Taslaklar">
+
+                <i class="bi bi-file-earmark-text"></i>
+
+                <span class="lbl">Taslaklar</span>
+
+                <span class="side-badge muted"
+                      id="dbBadgeDrafts">
+
+                    @(Model.DraftMessageCount > 0
+                                        ? Model.DraftMessageCount.ToString()
+                                        : "")
+
+                </span>
+
+            </a>
+        </li>
+
+
+        <!-- Yıldızlı Mesajlar -->
+
+        <li>
+            <a class="side-link @(activeMenu == "starred" ? "active" : "")"
+               asp-controller="Message"
+               asp-action="Starred"
+               data-menu="starred"
+               data-tip="Yıldızlı Mesajlar">
+
+                <i class="bi bi-star"></i>
+
+                <span class="lbl">Yıldızlı Mesajlar</span>
+
+                <span class="side-badge muted"
+                      id="dbBadgeStarred">
+
+                    @(Model.StarredMessageCount > 0
+                                        ? Model.StarredMessageCount.ToString()
+                                        : "")
+
+                </span>
+
+            </a>
+        </li>
+
+
+        <!-- Çöp Kutusu -->
+
+        <li>
+            <a class="side-link @(activeMenu == "trash" ? "active" : "")"
+               asp-controller="Message"
+               asp-action="Trash"
+               data-menu="trash"
+               data-tip="Çöp Kutusu">
+
+                <i class="bi bi-trash3"></i>
+
+                <span class="lbl">Çöp Kutusu</span>
+
+                <span class="side-badge muted"
+                      id="dbBadgeTrash">
+
+                    @(Model.TrashMessageCount > 0
+                                        ? Model.TrashMessageCount.ToString()
+                                        : "")
+
+                </span>
+
+            </a>
+        </li>
+
+    </ul>
+
+
+    <!-- HESAP -->
+
+    <div class="nav-section-title">Hesap</div>
+
+    <ul class="side-nav">
+
+        <!-- Profilim -->
+
+        <li>
+            <a class="side-link @(activeMenu == "profile" ? "active" : "")"
+               asp-controller="Profile"
+               asp-action="Index"
+               data-menu="profile"
+               data-tip="Profilim">
+
+                <i class="bi bi-person-circle"></i>
+
+                <span class="lbl">Profilim</span>
+
+            </a>
+        </li>
+
+
+        <!-- Ayarlar -->
+
+        <li>
+            <a class="side-link @(activeMenu == "settings" ? "active" : "")"
+               asp-controller="Profile"
+               asp-action="Settings"
+               data-menu="settings"
+               data-tip="Ayarlar">
+
+                <i class="bi bi-gear"></i>
+
+                <span class="lbl">Ayarlar</span>
+
+            </a>
+        </li>
+
+
+        <!-- Şifre Değiştir -->
+
+        <li>
+            <a class="side-link @(activeMenu == "changePassword" ? "active" : "")"
+               asp-controller="Password"
+               asp-action="ChangePassword"
+               data-menu="changePassword"
+               data-tip="Şifre Değiştir">
+
+                <i class="bi bi-shield-lock"></i>
+
+                <span class="lbl">Şifre Değiştir</span>
+
+            </a>
+        </li>
+
+    </ul>
+
+
+    <!-- DİNAMİK KATEGORİLER -->
+
+    <div class="nav-section-title">Kategoriler</div>
+
+    <ul class="side-labels">
+
+        @foreach (var category in Model.Categories)
+        {
+            <li>
+
+                <a class="category-link @(activeMenu == "inbox" &&
+                                       selectedCategoryId == category.CategoryId
+                                       ? "active" : "")"
+                                                       asp-controller="Message"
+                                                       asp-action="Inbox"
+                                                       asp-route-categoryId="@category.CategoryId"
+                                                       data-tip="@category.CategoryName">
+
+                    <span class="dot"
+                          style="background:@category.Color">
+                    </span>
+
+                    <span class="lbl">
+                        @category.CategoryName
+                    </span>
+
+                    <span class="sidebar-category-count">
+
+                        @(category.MessageCount > 0
+                                            ? category.MessageCount.ToString()
+                                            : "")
+
+                </span>
+
+                </a>
+
+            </li>
+                }
+
+    </ul>
+
+</aside>
+
+<div class="sidebar-backdrop"
+     id="sidebarBackdrop"></div>

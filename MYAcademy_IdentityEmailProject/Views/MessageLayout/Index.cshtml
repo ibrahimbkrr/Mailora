@@ -1,0 +1,346 @@
+﻿@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="tr">
+
+@await Component.InvokeAsync("_MessageLayoutHeaderComponentPartial")
+
+<body class="preload"
+      data-title="@ViewData["Title"]"
+      data-active-menu="@ViewData["ActiveMenu"]"
+      data-inbox-url="@(Url.Action("Inbox", "Message") ?? "/Message/Inbox")">
+
+    @await Component.InvokeAsync("_MessageLayoutSidebarComponentPartial")
+
+    @await Component.InvokeAsync("_MessageLayoutNavbarComponentPartial")
+
+    <!-- Dinamik Sayfa İçeriği -->
+
+    <main class="app-main page-enter" id="mainContent">
+        @RenderBody()
+    </main>
+
+    <!-- Toast Bildirimleri -->
+
+    <div class="toast-stack" id="toastStack"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+
+        (() => {
+
+            const SIDEBAR_KEY = 'mailora.sidebarCollapsed';
+            const body = document.body;
+            const INBOX_URL = body.dataset.inboxUrl || '/Message/Inbox';
+
+            /* ==============================
+               Yardımcı Fonksiyonlar
+               ============================== */
+
+            const $ = (sel, root = document) => root.querySelector(sel);
+
+            const $$ = (sel, root = document) => [
+                ...root.querySelectorAll(sel)
+            ];
+
+            const readJSON = k => {
+                try {
+                    return JSON.parse(localStorage.getItem(k));
+                } catch (e) {
+                    return null;
+                }
+            };
+
+            const writeJSON = (k, v) => {
+                try {
+                    localStorage.setItem(k, JSON.stringify(v));
+                    return true;
+                } catch (e) {
+                    return false;
+                }
+            };
+
+            const escapeHtml = s => String(s ?? '').replace(
+                /[&<>"']/g,
+                c => ({
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    '"': '&quot;',
+                    "'": '&#39;'
+                }[c])
+            );
+
+            /* ==============================
+               Toast Bildirimleri
+               ============================== */
+
+            function showToast(text, icon = 'bi-check2-circle', action) {
+
+                const stack = $('#toastStack');
+
+                if (!stack) return;
+
+                const el = document.createElement('div');
+
+                el.className = 'm-toast';
+
+                el.innerHTML = `
+                    <i class="bi ${escapeHtml(icon)} lead-ic"></i>
+                    <span>${escapeHtml(text)}</span>
+                `;
+
+                const close = () => {
+                    el.classList.add('out');
+                    setTimeout(() => el.remove(), 250);
+                };
+
+                if (action) {
+
+                    const b = document.createElement('button');
+
+                    b.type = 'button';
+                    b.textContent = action.label;
+
+                    b.onclick = () => {
+                        action.onClick();
+                        close();
+                    };
+
+                    el.appendChild(b);
+                }
+
+                stack.appendChild(el);
+
+                setTimeout(close, action ? 5000 : 2800);
+            }
+
+            /* ==============================
+               Sidebar Rozetleri
+               ============================== */
+
+            function setBadge(id, n) {
+
+                const el = document.getElementById(id);
+
+                if (el) {
+                    el.textContent = n ? n : '';
+                }
+            }
+
+            /* ==============================
+               Sayfa Başlığı ve Aktif Menü
+               ============================== */
+
+            if (body.dataset.title) {
+                document.title = `${body.dataset.title} · Mailora`;
+            }
+
+                        const activeMenu = body.dataset.activeMenu;
+
+        if (activeMenu) {
+
+            $$('.side-link').forEach(a => {
+
+                const menu = a.dataset.menu || a.dataset.page;
+
+                if (menu) {
+
+                    a.classList.toggle(
+                        'active',
+                        menu === activeMenu
+                    );
+
+                }
+
+            });
+        }
+
+            /* ==============================
+               Sidebar Yönetimi
+               ============================== */
+
+            const openSidebar = () =>
+                body.classList.add('sidebar-open');
+
+            const closeSidebar = () =>
+                body.classList.remove('sidebar-open');
+
+            function setSidebarCollapsed(on, persist = true) {
+
+                body.classList.toggle('sidebar-collapsed', on);
+
+                const t = $('#sidebarToggle');
+
+                if (t) {
+
+                    t.title = on
+                        ? 'Menüyü genişlet'
+                        : 'Menüyü daralt';
+
+                    t.setAttribute('aria-expanded', String(!on));
+                }
+
+                if (persist) {
+                    writeJSON(SIDEBAR_KEY, on);
+                }
+            }
+
+            $('#sidebarToggle')?.addEventListener('click', () => {
+
+                if (window.innerWidth >= 992) {
+
+                    setSidebarCollapsed(
+                        !body.classList.contains('sidebar-collapsed')
+                    );
+
+                } else {
+
+                    openSidebar();
+                }
+            });
+
+            $('#sidebarBackdrop')?.addEventListener(
+                'click',
+                closeSidebar
+            );
+
+            window.addEventListener('resize', () => {
+
+                if (window.innerWidth >= 992) {
+                    closeSidebar();
+                }
+
+            });
+
+            /* ==============================
+               Sidebar Etiket Filtreleme
+               ============================== */
+
+            document.addEventListener('click', e => {
+
+                const lbl = e.target.closest('[data-label]');
+
+                if (!lbl) return;
+
+                e.preventDefault();
+
+                if (typeof window.Mailora.onLabel === 'function') {
+
+                    window.Mailora.onLabel(lbl.dataset.label);
+
+                    closeSidebar();
+
+                } else {
+
+                    location.href =
+                        `${INBOX_URL}?label=${encodeURIComponent(lbl.dataset.label)}`;
+                }
+
+            });
+
+            /* ==============================
+               Global Arama
+               ============================== */
+
+            const globalSearch = $('#globalSearch');
+
+            if (globalSearch) {
+
+                globalSearch.addEventListener('input', e => {
+
+                    if (typeof window.Mailora.onSearch === 'function') {
+
+                        window.Mailora.onSearch(e.target.value);
+                    }
+
+                });
+
+                globalSearch.addEventListener('keydown', e => {
+
+                    if (
+                        e.key !== 'Enter' ||
+                        typeof window.Mailora.onSearch === 'function'
+                    ) return;
+
+                    e.preventDefault();
+
+                    const q = globalSearch.value.trim();
+
+                    location.href = q
+                        ? `${INBOX_URL}?q=${encodeURIComponent(q)}`
+                        : INBOX_URL;
+
+                });
+            }
+
+            /* ==============================
+               Klavye Kısayolları
+               ============================== */
+
+            document.addEventListener('keydown', e => {
+
+                if (
+                    (e.ctrlKey || e.metaKey) &&
+                    e.key.toLowerCase() === 'k'
+                ) {
+
+                    e.preventDefault();
+
+                    globalSearch?.focus();
+                }
+
+                if (e.key === 'Escape') {
+                    closeSidebar();
+                }
+
+            });
+
+            /* ==============================
+               Ortak Mailora API
+               ============================== */
+
+            window.Mailora = {
+
+                $,
+                $$,
+                escapeHtml,
+                showToast,
+                setBadge,
+                openSidebar,
+                closeSidebar,
+
+                inboxUrl: INBOX_URL,
+
+                onSearch: null,
+                onLabel: null
+
+            };
+
+            /* ==============================
+               Başlangıç İşlemleri
+               ============================== */
+
+            setSidebarCollapsed(
+                readJSON(SIDEBAR_KEY) === true,
+                false
+            );
+
+            requestAnimationFrame(() =>
+                requestAnimationFrame(() =>
+                    body.classList.remove('preload')
+                )
+            );
+
+        })();
+
+    </script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+
+</body>
+
+</html>

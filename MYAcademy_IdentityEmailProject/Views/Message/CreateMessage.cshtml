@@ -1,0 +1,273 @@
+﻿@model MYAcademy_IdentityEmailProject.Models.CreateMessageViewModel
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    int? draftId = ViewBag.DraftId as int?;
+    int? replyId = ViewBag.ReplyId as int?;
+    int? forwardId = ViewBag.ForwardId as int?;
+    ViewData["Title"] = draftId.HasValue ? "Taslağı Düzenle" : replyId.HasValue ? "Mesajı Yanıtla" : forwardId.HasValue ? "Mesajı İlet" : "Yeni Mesaj";
+    ViewData["ActiveMenu"] = draftId.HasValue ? "drafts" : "compose";        // Sidebar'daki data-page="compose" / data-menu="compose" linkini aktif yapar
+    Layout = "~/Views/MessageLayout/Index.cshtml";
+
+    // Controller'da: ViewBag.Categories = List<SelectListItem>
+    var categories = Model.Categories;
+    var quotedPreview = ViewBag.QuotedPreview as string;
+
+    var userName = ViewBag.SenderName as string;
+    if (string.IsNullOrWhiteSpace(userName)) userName = User.Identity?.Name ?? "";
+    var userEmail = ViewBag.SenderEmail as string ?? "";
+
+    // Sunucu tarafı (ModelState) hataları
+    string ErrClass(string key) => ViewData.ModelState.TryGetValue(key, out var e) && e.Errors.Count > 0 ? "has-error" : "";
+    string? ErrText(string key) => ViewData.ModelState.TryGetValue(key, out var e) ? e.Errors.FirstOrDefault()?.ErrorMessage : null;
+    var generalError = ErrText(string.Empty);   // ModelState.AddModelError("", "...") ile eklenen genel hata
+}
+
+<style>
+    /* Kategori dropdown'u — compose satırlarıyla uyumlu sade görünüm */
+    .cmp-select-wrap {
+        position: relative;
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+    }
+
+    .cmp-select {
+        width: 100%;
+        appearance: none;
+        -webkit-appearance: none;
+        border: 0;
+        outline: 0;
+        background: transparent;
+        font: inherit;
+        color: inherit;
+        padding: 6px 28px 6px 0;
+        cursor: pointer;
+    }
+
+        .cmp-select:invalid, .cmp-select option[value=""] {
+            color: var(--muted, #85899B);
+        }
+
+        .cmp-select option {
+            color: #303348;
+        }
+
+    .cmp-select-wrap .bi-chevron-down {
+        position: absolute;
+        right: 4px;
+        pointer-events: none;
+        color: var(--muted, #85899B);
+        font-size: .8rem;
+    }
+
+    .cmp-select-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--accent, #8B7FD6);
+        margin-right: 10px;
+        flex: none;
+        opacity: 0;
+        transition: opacity .2s;
+    }
+
+    .cmp-select-wrap.has-value .cmp-select-dot {
+        opacity: 1;
+    }
+
+    .compose-textarea {
+        display: block;
+        width: 100%;
+        min-height: 280px;
+        resize: vertical;
+        border: 0;
+        outline: none;
+        background: transparent;
+        font: inherit;
+        white-space: pre-wrap;
+    }
+
+    .compose-errors {
+        color: #C2476B;
+        background: #FDECF1;
+        padding: 12px;
+        margin: 12px;
+        border-radius: 8px;
+    }
+
+        .compose-errors.validation-summary-valid {
+            display: none;
+        }
+
+    .compose-quote {
+        margin: 12px 20px;
+        padding: 14px;
+        border-left: 3px solid #8B7FD6;
+        border-radius: 8px;
+        background: #F8F7FC;
+    }
+
+        .compose-quote summary {
+            cursor: pointer;
+            color: #7467C7;
+            font-weight: 600;
+        }
+
+        .compose-quote pre {
+            font: inherit;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            line-height: 1.7;
+            margin: 12px 0 0;
+        }
+</style>
+
+<section class="compose" id="compose">
+
+    <div class="cmp-head">
+        <div>
+            <h1>@ViewData["Title"]</h1>
+            <p>Yeni bir e-posta oluşturun ve gönderin</p>
+        </div>
+        <div class="cmp-status" id="cmpStatus" data-state="empty" aria-live="polite">
+            <span class="sdot"></span><span class="stext">Yeni mesaj</span>
+        </div>
+    </div>
+
+    @* Controller adınız farklıysa asp-controller ekleyin: asp-controller="Message" *@
+    <form class="cmp-card" id="cmpForm" asp-controller="Message" asp-action="CreateMessage" asp-antiforgery="true" method="post" autocomplete="off">
+
+        <input type="hidden" name="draftId" value="@draftId" />
+        <input type="hidden" name="replyId" value="@replyId" />
+        <input type="hidden" name="forwardId" value="@forwardId" />
+        <!-- Alıcı, kategori & konu -->
+        <div class="cmp-fields">
+            <div class="cmp-row">
+                <span class="cmp-label">Kimden</span>
+                <div class="cmp-from">
+                    <b>@userName</b>
+                    @if (!string.IsNullOrEmpty(userEmail))
+                    {
+                        <span>&lt;@userEmail&gt;</span>
+                    }
+                </div>
+            </div>
+
+            <div class="cmp-row @ErrClass(nameof(Model.ReceiverEmail))" id="rowTo">
+                <label class="cmp-label" asp-for="ReceiverEmail" for="cmpTo">Kime</label>
+                <input asp-for="ReceiverEmail" id="cmpTo" class="cmp-subject" type="email"
+                       placeholder="ornek@alanadi.com" maxlength="256" required readonly="@(replyId.HasValue ? "readonly" : null)" spellcheck="false" autocomplete="email">
+                <div class="cmp-err">@ErrText(nameof(Model.ReceiverEmail))</div>
+            </div>
+
+            <div class="cmp-row @ErrClass(nameof(Model.CategoryId))" id="rowCategory">
+                <label class="cmp-label" asp-for="CategoryId" for="cmpCategory">Kategori</label>
+                <div class="cmp-select-wrap" id="cmpCategoryWrap">
+                    <span class="cmp-select-dot"></span>
+                    <select asp-for="CategoryId" asp-items="categories" id="cmpCategory" class="cmp-select" required>
+                        <option value="">Kategori seçin…</option>
+                    </select>
+                    <i class="bi bi-chevron-down"></i>
+                </div>
+                <div class="cmp-err">@ErrText(nameof(Model.CategoryId))</div>
+            </div>
+
+            <div class="cmp-row @ErrClass(nameof(Model.Subject))" id="rowSubject">
+                <label class="cmp-label" asp-for="Subject" for="cmpSubject">Konu</label>
+                <input asp-for="Subject" id="cmpSubject" class="cmp-subject" type="text"
+                       placeholder="Mesajınızın konusunu yazın..." maxlength="250" required>
+                <div class="cmp-err">@ErrText(nameof(Model.Subject))</div>
+            </div>
+        </div>
+
+        <div asp-validation-summary="ModelOnly" class="compose-errors" role="alert"></div>
+        <div class="cmp-editor-wrap @ErrClass(nameof(Model.MessageBody))" id="rowBody">
+            <textarea asp-for="MessageBody" id="cmpEditor" class="cmp-editor compose-textarea"
+                      aria-label="Mesaj içeriği" placeholder="Merhaba, mesajınızı buraya yazmaya başlayın…"
+                      maxlength="20000" required="@(!forwardId.HasValue ? "required" : null)"></textarea>
+            <div class="cmp-counter" id="cmpCounter">0 karakter</div>
+            <div class="cmp-err">@ErrText(nameof(Model.MessageBody))</div>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(quotedPreview))
+        {
+            <details class="compose-quote" open="@(forwardId.HasValue ? "open" : null)">
+                <summary><i class="bi bi-chat-left-quote"></i> @(forwardId.HasValue ? "İletilecek mesaj" : "Yanıtlanan mesaj")</summary>
+                <pre>@quotedPreview</pre>
+            </details>
+        }
+        <!-- Alt işlem çubuğu -->
+        <div class="cmp-actions">
+            <button type="submit" class="btn-send" id="cmpSend"><span class="lbl"><i class="bi bi-send-fill"></i> Mesajı Gönder</span></button>
+            <button type="submit" id="cmpSaveDraft" class="btn-soft" formaction="@Url.Action("SaveDraft", "Message")" formnovalidate><i class="bi bi-save"></i> Taslak Olarak Kaydet</button>
+            <button type="button" class="btn-soft danger" id="cmpClear"><i class="bi bi-x-circle"></i> Temizle</button>
+            <span class="cmp-hint"><span class="kbd-s">Ctrl</span> + <span class="kbd-s">Enter</span> ile gönder</span>
+        </div>
+    </form>
+
+    <!-- Temizleme onay penceresi -->
+    <div class="cmp-dialog" id="cmpDialog" hidden>
+        <div class="cd-card" role="alertdialog" aria-modal="true" aria-labelledby="cdTitle">
+            <div class="cd-ic"><i class="bi bi-exclamation-triangle"></i></div>
+            <h5 id="cdTitle">Formu temizlemek istiyor musunuz?</h5>
+            <p>Alıcı, kategori, konu ve mesaj içeriği silinecek.</p>
+            <div class="cd-actions">
+                <button type="button" class="btn-soft" data-dialog="cancel">Vazgeç</button>
+                <button type="button" class="btn-soft danger-solid" data-dialog="ok"><i class="bi bi-trash3"></i> Evet, Temizle</button>
+            </div>
+        </div>
+    </div>
+
+</section>
+
+@section Scripts {
+    <script>
+        (() => {
+            const form = document.getElementById('cmpForm');
+            const editor = document.getElementById('cmpEditor');
+            const to = document.getElementById('cmpTo');
+            const category = document.getElementById('cmpCategory');
+            const subject = document.getElementById('cmpSubject');
+            const send = document.getElementById('cmpSend');
+            const saveDraft = document.getElementById('cmpSaveDraft');
+            const dialog = document.getElementById('cmpDialog');
+            const fields = [to, category, subject, editor];
+            let sending = false, dirty = false;
+            function refresh() {
+                const text = editor.value.trim();
+                document.getElementById('cmpCounter').textContent = `${text ? text.split(/\s+/).length : 0} kelime · ${editor.value.length} / 20000 karakter`;
+                document.getElementById('cmpCategoryWrap').classList.toggle('has-value', !!category.value && category.value !== '0');
+                const status = document.getElementById('cmpStatus');
+                const empty = !fields.some(f => f.value.trim() && f.value !== '0');
+                status.dataset.state = sending ? 'saving' : empty ? 'empty' : 'dirty';
+                status.querySelector('.stext').textContent = sending ? 'Gönderiliyor…' : empty ? 'Yeni mesaj' : 'Gönderilmedi';
+            }
+            fields.forEach(f => f.addEventListener('input', () => { dirty = true; refresh(); }));
+            category.addEventListener('change', () => { dirty = true; refresh(); });
+            form.addEventListener('submit', e => {
+                if (sending) { e.preventDefault(); return; }
+                to.value = to.value.trim(); subject.value = subject.value.trim();
+                editor.value = editor.value.trim();
+                const savingDraft = e.submitter === saveDraft;
+                if (!savingDraft && !form.reportValidity()) { e.preventDefault(); return; }
+                sending = true; setTimeout(() => { send.disabled = true; saveDraft.disabled = true; }, 0);
+                send.querySelector('.lbl').textContent = savingDraft ? 'Kaydediliyor…' : 'Gönderiliyor…'; refresh();
+            });
+            document.getElementById('cmpClear').addEventListener('click', () => { dialog.hidden = false; });
+            dialog.addEventListener('click', e => {
+                const action = e.target.closest('[data-dialog]')?.dataset.dialog;
+                if (action === 'ok') {
+                    fields.forEach(f => { if (!f.readOnly) f.value = ''; }); dirty = false; refresh(); dialog.hidden = true; to.focus();
+                } else if (action === 'cancel' || e.target === dialog) dialog.hidden = true;
+            });
+            form.addEventListener('keydown', e => {
+                if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); form.requestSubmit(send); }
+            });
+            window.addEventListener('beforeunload', e => { if (dirty && !sending) { e.preventDefault(); e.returnValue = ''; } });
+            window.addEventListener('pageshow', () => { sending = false; send.disabled = false; saveDraft.disabled = false; send.querySelector('.lbl').textContent = 'Mesajı Gönder'; refresh(); });
+            refresh();
+        })();
+    </script>
+}
