@@ -1,10 +1,9 @@
-﻿using MailKit;
-using MailKit.Net.Smtp;
+﻿using MailKit.Net.Smtp;
 using MailKit.Security;
 using Microsoft.Extensions.Options;
 using MimeKit;
 using MYAcademy_IdentityEmailProject.Settings;
-
+using MailKit;
 namespace MYAcademy_IdentityEmailProject.Services
 {
     public class EmailService : IEmailService
@@ -35,7 +34,7 @@ namespace MYAcademy_IdentityEmailProject.Services
             }
 
             // 2. E-posta nesnesini oluştur
-            var mimeMessage = new MimeMessage();
+            using var mimeMessage = new MimeMessage();
 
             // 3. Göndericiyi belirle
             mimeMessage.From.Add(

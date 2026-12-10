@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using MYAcademy_IdentityEmailProject.Entities;
 
@@ -17,9 +17,36 @@ namespace MYAcademy_IdentityEmailProject.Context
 
         public DbSet<MessageUserState> MessageUserStates { get; set; }
 
+        public DbSet<MessageAttachment> MessageAttachments { get; set; }
+        public DbSet<MessageRecipient> MessageRecipients { get; set; }
+        public DbSet<Notification> Notifications { get; set; }
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+            modelBuilder.Entity<Message>().HasIndex(m => new { m.SenderId, m.SubmissionId })
+                .IsUnique().HasFilter("[SubmissionId] IS NOT NULL");
+            modelBuilder.Entity<MessageAttachment>(b => {
+                b.HasOne(a => a.Message).WithMany(m => m.Attachments).HasForeignKey(a => a.MessageId).OnDelete(DeleteBehavior.Cascade);
+                b.Property(a => a.FileName).HasMaxLength(180);
+                b.Property(a => a.StorageName).HasMaxLength(40);
+                b.Property(a => a.ContentType).HasMaxLength(100);
+                b.HasIndex(a => a.StorageName).IsUnique();
+            });
+            modelBuilder.Entity<MessageRecipient>(b => {
+                b.HasOne(r => r.Message).WithMany(m => m.Recipients).HasForeignKey(r => r.MessageId).OnDelete(DeleteBehavior.Cascade);
+                b.HasOne(r => r.User).WithMany().HasForeignKey(r => r.UserId).OnDelete(DeleteBehavior.Restrict);
+                b.Property(r => r.Email).HasMaxLength(256);
+                b.Property(r => r.NormalizedEmail).HasMaxLength(256);
+                b.HasIndex(r => new { r.MessageId, r.NormalizedEmail }).IsUnique();
+                b.HasIndex(r => r.UserId);
+            });
+            modelBuilder.Entity<Notification>(b => {
+                b.HasOne(n => n.Message).WithMany().HasForeignKey(n => n.MessageId).OnDelete(DeleteBehavior.Cascade);
+                b.HasOne(n => n.User).WithMany().HasForeignKey(n => n.UserId).OnDelete(DeleteBehavior.Restrict);
+                b.HasIndex(n => new { n.UserId, n.IsRead, n.CreatedDate });
+                b.HasIndex(n => new { n.UserId, n.MessageId }).IsUnique();
+            });
+            modelBuilder.Entity<MessageUserState>().HasIndex(s => new { s.UserId, s.IsArchived, s.IsDeleted });
 
             // Message - Sender ilişkisi
             modelBuilder.Entity<Message>()

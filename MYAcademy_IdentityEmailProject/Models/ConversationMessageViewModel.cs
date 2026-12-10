@@ -1,8 +1,11 @@
-﻿namespace MYAcademy_IdentityEmailProject.Models
+namespace MYAcademy_IdentityEmailProject.Models
 {
     public class ConversationMessageViewModel
     {
         public int Id { get; set; }
+        public bool IsArchived { get; set; }
+        public List<AttachmentViewModel> Attachments { get; set; } = new();
+        public List<RecipientViewModel> Recipients { get; set; } = new();
         public string Subject { get; set; } = string.Empty;
         public string SenderName { get; set; } = string.Empty;
         public string SenderEmail { get; set; } = string.Empty;

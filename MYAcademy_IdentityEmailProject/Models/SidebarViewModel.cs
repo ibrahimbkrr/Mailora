@@ -1,7 +1,8 @@
-﻿namespace MYAcademy_IdentityEmailProject.Models
+namespace MYAcademy_IdentityEmailProject.Models
 {
     public class SidebarViewModel
     {
+        public int ArchiveMessageCount { get; set; }
         public int UnreadMessageCount { get; set; }
 
         public int StarredMessageCount { get; set; }

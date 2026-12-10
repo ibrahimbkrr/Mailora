@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -45,7 +45,7 @@ namespace MYAcademy_IdentityEmailProject.Controllers
                     s.UserId == user.Id &&
                     (
                         s.Message.SenderId == user.Id ||
-                        s.Message.ReceiverId == user.Id
+                        (s.Message.ReceiverId == user.Id || s.Message.Recipients.Any(r => r.UserId == user.Id && r.DeliveryStatus == DeliveryStatus.Delivered))
                     ) &&
                     s.Message.Status == MessageStatus.Sent &&
                     !s.IsPermanentlyDeleted
@@ -61,7 +61,7 @@ namespace MYAcademy_IdentityEmailProject.Controllers
             // Gelen mesajlar
 
             var inboxMessages = activeMessages
-                .Where(s => s.Message.ReceiverId == user.Id);
+                .Where(s => !s.IsArchived && (s.Message.ReceiverId == user.Id || s.Message.Recipients.Any(r => r.UserId == user.Id && r.DeliveryStatus == DeliveryStatus.Delivered)));
 
 
             // Gönderilen mesajlar
@@ -86,6 +86,8 @@ namespace MYAcademy_IdentityEmailProject.Controllers
                 FullName = fullName,
 
                 InboxCount = await inboxMessages.CountAsync(),
+                UncategorizedInboxCount = await inboxMessages.CountAsync(s => s.Message.CategoryId == null),
+                ArchiveCount = await activeMessages.CountAsync(s => s.IsArchived),
 
                 SentCount = await sentMessages.CountAsync(),
 
@@ -218,28 +220,15 @@ namespace MYAcademy_IdentityEmailProject.Controllers
             var tr = CultureInfo.GetCultureInfo("tr-TR");
 
 
-            var weeklyMessages = await activeMessages
-
-                .Where(s =>
-                    s.Message.SentDate.HasValue &&
-                    s.Message.SentDate.Value >= startDate &&
-                    s.Message.SentDate.Value < endDate)
-
-                .GroupBy(s => s.Message.SentDate!.Value.Date)
-
-                .Select(g => new
-                {
-                    Date = g.Key,
-
-                    ReceivedCount = g.Count(
-                        s => s.Message.ReceiverId == user.Id),
-
-                    SentCount = g.Count(
-                        s => s.Message.SenderId == user.Id)
-                })
-
-                .ToListAsync();
-
+            var recentStates = await activeMessages
+                .Where(s => s.Message.SentDate.HasValue && s.Message.SentDate.Value >= startDate && s.Message.SentDate.Value < endDate)
+                .Select(s => new {
+                    Date = s.Message.SentDate!.Value.Date,
+                    Incoming = s.Message.ReceiverId == user.Id || s.Message.Recipients.Any(r => r.UserId == user.Id && r.DeliveryStatus == DeliveryStatus.Delivered),
+                    Outgoing = s.Message.SenderId == user.Id
+                }).ToListAsync();
+            var weeklyMessages = recentStates.GroupBy(s => s.Date)
+                .Select(g => new { Date = g.Key, ReceivedCount = g.Count(s => s.Incoming), SentCount = g.Count(s => s.Outgoing) }).ToList();
 
             for (int i = 0; i < 7; i++)
             {

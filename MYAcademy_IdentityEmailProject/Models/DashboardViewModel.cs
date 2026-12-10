@@ -1,8 +1,11 @@
-﻿namespace MYAcademy_IdentityEmailProject.Models
+namespace MYAcademy_IdentityEmailProject.Models
 {
     public class DashboardViewModel
     {
         public string FullName { get; set; } = string.Empty;
+
+        public int ArchiveCount { get; set; }
+        public int UncategorizedInboxCount { get; set; }
 
         public int InboxCount { get; set; }
 

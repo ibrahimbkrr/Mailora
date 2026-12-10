@@ -1,9 +1,10 @@
-﻿@model MYAcademy_IdentityEmailProject.Models.InboxViewModel
+@model MYAcademy_IdentityEmailProject.Models.InboxViewModel
 @using System.Globalization
 @using Microsoft.AspNetCore.Mvc.Rendering
 @{
     ViewData["Title"] = "Gelen Kutusu";
     ViewData["ActiveMenu"] = "inbox";
+    ViewData["MailFolderStyles"] = true;
     Layout = "~/Views/MessageLayout/Index.cshtml";
     var messages = Model.Messages;
     var filter = (string?)ViewBag.Filter ?? "all";
@@ -28,14 +29,6 @@
         return AvatarColors[h % AvatarColors.Length];
     }
 
-    static string LabelClass(string? label) => label switch
-    {
-        "İş" => "tag-is",
-        "Kişisel" => "tag-kisisel",
-        "Fatura" => "tag-fatura",
-        _ => "tag-sistem"
-    };
-
     // Bugün → 10:42 · Dün → Dün · Bu yıl → 4 Kas · Eski → 12.03.2025
     static string ShortTime(DateTime d)
     {
@@ -49,28 +42,29 @@
 
 @Html.AntiForgeryToken()
 
-<section class="inbox" id="inbox">
+<section class="inbox mail-folders" id="inbox">
     <div class="panel list-panel">
         <div class="list-head">
             <div class="list-title">
                 <div>
-                    <h1>Gelen Kutusu</h1>
+                    <h1><i class="bi bi-inbox" aria-hidden="true"></i> Gelen Kutusu</h1>
                     <div class="sub" id="inboxSub">@totalInbox mesaj · @userEmail</div>
                 </div>
-                <span class="count-pill" id="unreadPill">@Model.UnreadMessageCount okunmamış</span>
+                <span class="count-pill" id="unreadPill"><span data-inbox-unread>@Model.UnreadMessageCount</span> okunmamış</span>
             </div>
             <form asp-controller="Message" asp-action="Inbox" method="get" id="inboxFilterForm">
                 <input type="hidden" name="filter" id="inboxFilter" value="@filter" />
-                <div class="list-tools" style="flex-wrap:wrap;gap:8px">
+                <div class="list-tools">
                     <div class="list-search @(string.IsNullOrEmpty(Model.SearchText) ? "" : "has-value")" id="listSearchWrap">
                         <i class="bi bi-search"></i>
-                        <input type="search" name="q" id="listSearch" value="@Model.SearchText" maxlength="200" placeholder="Gönderen, konu veya içerik ara" autocomplete="off" />
+                        <input type="search" name="q" id="listSearch" value="@Model.SearchText" maxlength="200" aria-label="Gönderen, konu veya içerik ara" placeholder="Gönderen, konu veya içerik ara" autocomplete="off" />
                         <button class="clear" id="listSearchClear" type="button" aria-label="Temizle"><i class="bi bi-x-circle-fill"></i></button>
                     </div>
-                    <select name="categoryId" id="inboxCategory" asp-items="@(ViewBag.Categories as SelectList)" class="form-select form-select-sm" style="width:auto" aria-label="Kategori">
+                    <select name="categoryId" id="inboxCategory" asp-items="@(ViewBag.Categories as SelectList)" class="form-select form-select-sm" aria-label="Kategori">
                         <option value="">Tüm kategoriler</option>
+                        <option value="0" selected="@(Model.SelectedCategoryId == 0 ? "selected" : null)">Kategorisiz</option>
                     </select>
-                    <select name="sortOrder" id="inboxSort" class="form-select form-select-sm" style="width:auto" aria-label="Sıralama">
+                    <select name="sortOrder" id="inboxSort" class="form-select form-select-sm" aria-label="Sıralama">
                         <option value="newest" selected="@(Model.SortOrder == "newest" ? "selected" : null)">En yeni</option>
                         <option value="oldest" selected="@(Model.SortOrder == "oldest" ? "selected" : null)">En eski</option>
                     </select>
@@ -79,7 +73,7 @@
                 <div class="filter-chips" id="filterChips">
                     @foreach (var chip in chips)
                     {
-                        <a class="chip @(filter == chip.Key ? "active" : "")" asp-controller="Message" asp-action="Inbox"
+                        <a class="chip @(filter == chip.Key ? "active" : "")" aria-current="@(filter == chip.Key ? "page" : null)" asp-controller="Message" asp-action="Inbox"
                            asp-route-filter="@chip.Key" asp-route-q="@Model.SearchText" asp-route-categoryId="@Model.SelectedCategoryId" asp-route-sortOrder="@Model.SortOrder">
                             @chip.Text <span class="n">@chip.Count</span>
                         </a>
@@ -87,14 +81,18 @@
                 </div>
             </form>
         </div>
-        <div class="bulk-bar">
+        @if (TempData["MessageSuccess"] is string success) { <div class="ml-alert ml-success" role="status"><i class="bi bi-check-circle" aria-hidden="true"></i>@success</div> }
+        @if (TempData["MessageWarning"] is string warning) { <div class="ml-alert ml-warning" role="alert"><i class="bi bi-exclamation-circle" aria-hidden="true"></i>@warning</div> }
+        @if (TempData["MessageError"] is string error) { <div class="ml-alert ml-danger" role="alert"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i>@error</div> }
+        <div class="bulk-bar" role="group" aria-label="Toplu mesaj işlemleri">
             <input type="checkbox" class="m-check" id="checkAll" aria-label="Tümünü seç" />
             <span class="sel-info" id="selInfo">Tümünü seç</span>
             <span class="spacer"></span>
-            <button type="button" class="tool-btn" id="bulkRead" title="Okundu olarak işaretle" disabled><i class="bi bi-envelope-open"></i></button>
-            <button type="button" class="tool-btn" id="bulkUnread" title="Okunmadı olarak işaretle" disabled><i class="bi bi-envelope"></i></button>
-            <button type="button" class="tool-btn" id="bulkDelete" title="Sil" disabled><i class="bi bi-trash3"></i></button>
-            <button type="button" class="tool-btn" id="refreshBtn" title="Yenile"><i class="bi bi-arrow-clockwise"></i></button>
+            <button type="button" class="tool-btn" id="bulkRead" title="Okundu olarak işaretle" aria-label="Seçili mesajları okundu yap" disabled><i class="bi bi-envelope-open"></i></button>
+            <button type="button" class="tool-btn" id="bulkUnread" title="Okunmadı olarak işaretle" aria-label="Seçili mesajları okunmadı yap" disabled><i class="bi bi-envelope"></i></button>
+            <button type="button" class="tool-btn" id="bulkArchive" aria-label="Seçili mesajları arşivle" title="Arşivle" disabled><i class="bi bi-archive"></i></button>
+            <button type="button" class="tool-btn" id="bulkDelete" title="Sil" aria-label="Seçili mesajları çöp kutusuna taşı" disabled><i class="bi bi-trash3"></i></button>
+            <button type="button" class="tool-btn" id="refreshBtn" title="Yenile" aria-label="Listeyi yenile"><i class="bi bi-arrow-clockwise"></i></button>
         </div>
         <div class="msg-list" id="msgList">
             @foreach (var m in messages)
@@ -104,10 +102,10 @@
                         <input type="checkbox" class="m-check row-check" aria-label="Seç" />
                         <button class="star-btn @(m.IsFavorite ? "on" : "")" type="button" aria-label="Yıldızla / yıldızı kaldır" aria-pressed="@(m.IsFavorite ? "true" : "false")"><i class="bi @(m.IsFavorite ? "bi-star-fill" : "bi-star")"></i></button>
                     </div>
-                    <span class="avatar @AvatarColor(m.SenderEmail)" style="overflow:hidden">
+                    <span class="avatar @AvatarColor(m.SenderEmail)" >
                         @if (!string.IsNullOrWhiteSpace(m.SenderImageUrl))
                         {
-                            <img src="@m.SenderImageUrl" alt="" style="width:100%;height:100%;object-fit:cover" />
+                            <img src="@m.SenderImageUrl" alt="" loading="lazy" />
                         }
                         else
                         {
@@ -119,7 +117,7 @@
                         <span class="sender" title="@m.SenderEmail">@m.SenderName</span>
                         @if (!m.IsRead)
                         {
-                            <span class="unread-dot"></span>
+                            <span class="unread-dot" aria-hidden="true"></span><span class="ml-unread-label">Okunmadı</span>
                         }
                     </div>
                     <div class="mi-main">
@@ -129,7 +127,7 @@
                     <div class="mi-meta">
                         @if (!string.IsNullOrWhiteSpace(m.CategoryName))
                         {
-                            <span class="tag @LabelClass(m.CategoryName)">@m.CategoryName</span>
+                            <span class="mailora-category ml-category ml-category-@((m.CategoryId ?? 0) % 8)" title="@m.CategoryName"><span class="category-text">@m.CategoryName</span></span>
                         }
                     </div>
                     <span class="time" title="@(m.SentDate?.ToString("d MMMM yyyy, dddd HH:mm", Tr) ?? "—")">@(m.SentDate.HasValue? ShortTime(m.SentDate.Value) : "—")</span>
@@ -146,12 +144,12 @@
         </div>
         <div class="list-foot">
             <span class="range" id="rangeInfo">@first–@last / @Model.TotalMessageCount mesaj</span>
-            <div class="pager" id="pager" style="display:flex;align-items:center;gap:8px">
+            <div class="pager" id="pager">
                 @if (Model.CurrentPage > 1)
                 {
                     <a class="tool-btn" aria-label="Önceki" asp-action="Inbox" asp-route-page="@(Model.CurrentPage - 1)" asp-route-q="@Model.SearchText" asp-route-filter="@filter" asp-route-categoryId="@Model.SelectedCategoryId" asp-route-sortOrder="@Model.SortOrder"><i class="bi bi-chevron-left"></i></a>
                 }
-                <span>@Model.CurrentPage / @Math.Max(1, Model.TotalPages)</span>
+                <span>Sayfa @Model.CurrentPage / @Math.Max(1, Model.TotalPages)</span>
                 @if (Model.CurrentPage < Model.TotalPages)
                 {
                     <a class="tool-btn" aria-label="Sonraki" asp-action="Inbox" asp-route-page="@(Model.CurrentPage + 1)" asp-route-q="@Model.SearchText" asp-route-filter="@filter" asp-route-categoryId="@Model.SelectedCategoryId" asp-route-sortOrder="@Model.SortOrder"><i class="bi bi-chevron-right"></i></a>
@@ -167,7 +165,7 @@
             const list = document.getElementById('msgList');
             const checkAll = document.getElementById('checkAll');
             const checks = Array.from(list.querySelectorAll('.row-check'));
-            const bulkButtons = ['bulkRead', 'bulkUnread', 'bulkDelete'].map(id => document.getElementById(id));
+            const bulkButtons = ['bulkRead', 'bulkUnread', 'bulkDelete', 'bulkArchive'].map(id => document.getElementById(id));
             let busy = false;
             const selected = () => checks.filter(c => c.checked).map(c => c.closest('.msg-item').dataset.id);
             function updateSelection() {
@@ -206,6 +204,7 @@
                     updateSelection();
                 }
             }
+            bulkButtons[3].addEventListener('click', () => post('@Url.Action("ArchiveMessages", "Message")', { ids: selected() }));
             bulkButtons[0].addEventListener('click', () => post('@Url.Action("MarkAsRead", "Message")', { ids: selected() }));
             bulkButtons[1].addEventListener('click', () => post('@Url.Action("MarkAsUnread", "Message")', { ids: selected() }));
             bulkButtons[2].addEventListener('click', () => {
@@ -258,7 +257,7 @@
                     form.requestSubmit();
                 };
                 if (typeof window.Mailora.setBadge === 'function')
-                    window.Mailora.setBadge('badgeInbox', @Model.UnreadMessageCount);
+                    window.Mailora.setBadge('dbBadgeInbox', @Model.UnreadMessageCount);
             }
         })();
     </script>

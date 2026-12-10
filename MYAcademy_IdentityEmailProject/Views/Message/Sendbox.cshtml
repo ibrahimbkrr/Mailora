@@ -1,90 +1,94 @@
-﻿@model List<MYAcademy_IdentityEmailProject.Entities.Message>
+@model List<MYAcademy_IdentityEmailProject.Entities.Message>
 @using System.Globalization
+@using MYAcademy_IdentityEmailProject.Entities
 @{
     Layout = "~/Views/MessageLayout/Index.cshtml";
     ViewData["Title"] = "Gönderilenler";
     ViewData["ActiveMenu"] = "sent";
+    ViewData["MailFolderStyles"] = true;
     var tr = CultureInfo.GetCultureInfo("tr-TR");
+    int total = ViewBag.Total;
+    int currentPage = ViewBag.Page;
+    int pages = ViewBag.Pages;
+    int pageSize = ViewBag.PageSize;
+    string? search = ViewBag.Search;
+    int first = total == 0 ? 0 : (currentPage - 1) * pageSize + 1;
+    int last = total == 0 ? 0 : first + Model.Count - 1;
 }
-<style>
-    .sent-page {
-        padding: 24px;
-        overflow: auto;
-        width: 100%;
+@functions {
+    static string Initials(string text) => string.IsNullOrWhiteSpace(text) ? "?" : string.Concat(text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(s => s[0])).ToUpper(CultureInfo.GetCultureInfo("tr-TR"));
+    static string Preview(string? text) {
+        var value = System.Text.RegularExpressions.Regex.Replace(text ?? "", @"\s+", " ").Trim();
+        return value.Length > 140 ? value[..140] + "…" : value;
     }
-
-    .sent-card {
-        background: #fff;
-        border: 1px solid #E7E5EF;
-        border-radius: 16px;
-        padding: 20px;
-    }
-
-    .sent-row {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        padding: 15px 4px;
-        border-bottom: 1px solid #E7E5EF;
-        flex-wrap: wrap;
-    }
-
-    .sent-link {
-        flex: 1;
-        min-width: 180px;
-        color: #303348;
-        text-decoration: none;
-        overflow-wrap: anywhere;
-    }
-
-    .sent-meta {
-        color: #85899B;
-        font-size: 12px;
-        margin-top: 5px;
-    }
-
-    .sent-preview {
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        max-width: min(50vw, 500px);
-    }
-</style>
-<section class="sent-page">
-    <div class="sent-card">
-        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-            <div><h1 style="font-size:24px">Gönderilenler</h1><div class="sent-meta">@Model.Count mesaj</div></div>
-            <a asp-controller="Message" asp-action="CreateMessage" class="btn btn-outline-secondary"><i class="bi bi-plus-lg"></i> Yeni Mesaj</a>
-        </div>
-        @if (TempData["MessageSuccess"] is string success)
-        {
-            <div class="alert alert-success" role="status">@success</div>
-        }
-        @if (TempData["MessageWarning"] is string warning)
-        {
-            <div class="alert alert-warning" role="alert">@warning</div>
-        }
+}
+<section class="mail-folders" aria-labelledby="folderTitle">
+    <div class="ml-panel">
+        <header class="ml-header">
+            <div class="ml-heading"><span class="ml-heading-icon"><i class="bi bi-send" aria-hidden="true"></i></span><div><h1 id="folderTitle">Gönderilenler</h1><p>@total.ToString("N0", tr) mesaj</p></div></div>
+            <a asp-controller="Message" asp-action="CreateMessage" class="ml-btn ml-primary"><i class="bi bi-plus-lg" aria-hidden="true"></i> Yeni Mesaj</a>
+        </header>
+        @if (TempData["MessageSuccess"] is string success) { <div class="ml-alert ml-success" role="status"><i class="bi bi-check-circle" aria-hidden="true"></i>@success</div> }
+        @if (TempData["MessageWarning"] is string warning) { <div class="ml-alert ml-warning" role="alert"><i class="bi bi-exclamation-circle" aria-hidden="true"></i>@warning</div> }
+        @if (TempData["MessageError"] is string error) { <div class="ml-alert ml-danger" role="alert"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i>@error</div> }
+        <form asp-action="Sendbox" method="get" class="ml-toolbar ml-search-form" role="search">
+            <label class="visually-hidden" for="sentSearch">Gönderilen mesajlarda ara</label>
+            <span class="ml-search"><i class="bi bi-search" aria-hidden="true"></i><input id="sentSearch" type="search" name="q" value="@search" maxlength="200" placeholder="Gönderilen mesajlarda ara" /></span>
+            <button class="ml-btn ml-icon" type="submit" aria-label="Ara"><i class="bi bi-search" aria-hidden="true"></i></button>
+        </form><div class="ml-toolbar"><span class="ml-help">Gönderim durumları alıcı bazındadır. SMTP kabulü kesin teslimat anlamına gelmez.</span></div>
+        <div class="ml-list">
         @if (Model.Count == 0)
         {
-            <div class="empty-list"><div class="ic"><i class="bi bi-send"></i></div><h6>Henüz gönderilen mesaj yok</h6></div>
+            <div class="ml-empty"><i class="bi bi-send" aria-hidden="true"></i><h2>@(string.IsNullOrWhiteSpace(search) ? "Henüz mesaj göndermediniz" : "Sonuç bulunamadı")</h2><p>@(string.IsNullOrWhiteSpace(search) ? "Gönderdiğiniz mesajlar burada listelenecek." : "Başka bir arama ifadesi deneyebilirsiniz.")</p><a asp-action="CreateMessage" class="ml-btn ml-secondary">Yeni mesaj oluştur</a></div>
         }
         @foreach (var item in Model)
         {
-            var receiverName = $"{item.Receiver?.Name} {item.Receiver?.Surname}".Trim();
-            <div class="sent-row">
-                <a class="sent-link" asp-controller="Message" asp-action="Detail" asp-route-id="@item.Id">
-                    <strong>@item.Subject</strong>
-                    <div class="sent-meta">Alıcı: @(string.IsNullOrWhiteSpace(receiverName) ? item.ReceiverEmail : receiverName + " · " + item.ReceiverEmail)</div>
-                    <div class="sent-meta sent-preview">@item.MessageBody</div>
-                    <div class="sent-meta">@(item.ReceiverId == null ? "Harici e-posta" : "Dahili mesaj") · @item.Category?.CategoryName · @(item.SentDate?.ToString("dd MMM yyyy HH:mm", tr) ?? "—")</div>
+            var recipients = item.Recipients.OrderBy(r => r.Kind).ToList();
+            var legacyAddresses = item.ReceiverEmail.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+            var firstRecipient = recipients.FirstOrDefault();
+            var address = firstRecipient?.Email ?? legacyAddresses.FirstOrDefault() ?? "Alıcı bilgisi yok";
+            var remaining = Math.Max(0, (recipients.Count > 0 ? recipients.Count : legacyAddresses.Length) - 1);
+            var receiverName = firstRecipient == null || firstRecipient.UserId == item.ReceiverId ? $"{item.Receiver?.Name} {item.Receiver?.Surname}".Trim() : "";
+            var name = string.IsNullOrWhiteSpace(receiverName) ? address : receiverName;
+            var internalDelivered = recipients.Count(r => r.DeliveryStatus == DeliveryStatus.Delivered && r.UserId != null);
+            var smtpAccepted = recipients.Count(r => r.DeliveryStatus == DeliveryStatus.Delivered && r.UserId == null);
+            var pending = recipients.Count(r => r.DeliveryStatus == DeliveryStatus.Pending);
+            var failed = recipients.Count(r => r.DeliveryStatus == DeliveryStatus.Failed);
+            var unknown = recipients.Count(r => r.DeliveryStatus == DeliveryStatus.Unknown);
+            <article class="ml-row">
+                <a class="ml-row-link" asp-controller="Message" asp-action="Detail" asp-route-id="@item.Id">
+                    <span class="ml-avatar" aria-hidden="true">@Initials(name)</span>
+                    <span class="ml-person"><strong title="@address">@name</strong><small>Alıcı @if (remaining > 0) { <span class="ml-count">+@remaining alıcı</span> }</small></span>
+                    <span class="ml-content"><strong class="ml-subject">@(string.IsNullOrWhiteSpace(item.Subject) ? "Konu yok" : item.Subject)</strong><span class="ml-preview">@Preview(item.MessageBody)</span>
+                        <span class="ml-statuses">
+                            @if (internalDelivered > 0) { <span class="ml-status ml-delivered"><i class="bi bi-check2-circle" aria-hidden="true"></i>Dahili teslimat · @internalDelivered</span> }
+                            @if (smtpAccepted > 0) { <span class="ml-status ml-delivered"><i class="bi bi-server" aria-hidden="true"></i>SMTP kabul edildi · @smtpAccepted</span> }
+                            @if (pending > 0) { <span class="ml-status"><i class="bi bi-clock" aria-hidden="true"></i>Bekliyor · @pending</span> }
+                            @if (failed > 0) { <span class="ml-status ml-failed"><i class="bi bi-x-circle" aria-hidden="true"></i>Başarısız · @failed</span> }
+                            @if (unknown > 0 || recipients.Count == 0) { <span class="ml-status ml-unknown"><i class="bi bi-question-circle" aria-hidden="true"></i>Bilinmiyor @(unknown > 0 ? "· " + unknown : "")</span> }
+                        </span>
+                        @if (pending + failed + unknown > 0 || recipients.Count == 0) { <small class="ml-status-note">Alıcı bazlı gönderim ayrıntılarını açın.</small> }
+                    </span>
+                    <span class="ml-category-slot">
+                        @if (!string.IsNullOrWhiteSpace(item.Category?.CategoryName)) { <span class="mailora-category ml-category ml-category-@((item.CategoryId ?? 0) % 8)" title="@item.Category.CategoryName"><span class="category-text">@item.Category.CategoryName</span></span> }
+                    </span>
+                    <span class="ml-meta">
+                        <time datetime="@(item.SentDate?.ToString("O"))">@(item.SentDate?.ToString("dd MMM HH:mm", tr) ?? "—")</time>
+                    </span>
                 </a>
-                <form asp-controller="Message" asp-action="FolderAction" method="post" asp-antiforgery="true" class="d-flex gap-2">
-                    <input type="hidden" name="id" value="@item.Id" />
-                    <input type="hidden" name="from" value="sendbox" />
-                    <button type="submit" name="operation" value="@(item.IsFavorite ? "unstar" : "star")" class="btn btn-sm btn-outline-secondary" title="Yıldız durumunu değiştir" aria-label="Yıldız durumunu değiştir"><i class="bi @(item.IsFavorite ? "bi-star-fill" : "bi-star")"></i></button>
-                    <button type="submit" name="operation" value="delete" class="btn btn-sm btn-outline-danger" title="Çöp kutusuna taşı" aria-label="Çöp kutusuna taşı"><i class="bi bi-trash3"></i></button>
+                <form asp-controller="Message" asp-action="FolderAction" method="post" asp-antiforgery="true" class="ml-row-actions">
+                    <input type="hidden" name="id" value="@item.Id" /><input type="hidden" name="from" value="sendbox" />
+                    <input type="hidden" name="page" value="@currentPage" /><input type="hidden" name="q" value="@search" />
+                    <button type="submit" name="operation" value="@(item.IsFavorite ? "unstar" : "star")" class="ml-btn ml-icon @(item.IsFavorite ? "ml-starred" : "")" title="Yıldız durumunu değiştir" aria-label="Yıldız durumunu değiştir" aria-pressed="@(item.IsFavorite ? "true" : "false")"><i class="bi @(item.IsFavorite ? "bi-star-fill" : "bi-star")" aria-hidden="true"></i></button>
+                    <button type="submit" name="operation" value="delete" onclick="return confirm('Mesaj çöp kutusuna taşınsın mı?');" class="ml-btn ml-icon ml-danger" title="Çöp kutusuna taşı" aria-label="Çöp kutusuna taşı"><i class="bi bi-trash3" aria-hidden="true"></i></button>
                 </form>
-            </div>
+            </article>
         }
+        </div>
+        <footer class="ml-footer"><span>@first–@last / @total mesaj</span><nav class="ml-pager" aria-label="Gönderilenler sayfaları">
+            @if (currentPage > 1) { <a asp-action="Sendbox" asp-route-q="@search" asp-route-page="@(currentPage - 1)" class="ml-btn ml-icon" aria-label="Önceki sayfa"><i class="bi bi-chevron-left" aria-hidden="true"></i></a> }
+            <span>Sayfa @(currentPage) / @pages</span>
+            @if (currentPage < pages) { <a asp-action="Sendbox" asp-route-q="@search" asp-route-page="@(currentPage + 1)" class="ml-btn ml-icon" aria-label="Sonraki sayfa"><i class="bi bi-chevron-right" aria-hidden="true"></i></a> }
+        </nav></footer>
     </div>
 </section>

@@ -1,4 +1,7 @@
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpOverrides;
+using System.Net;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using System.Threading.RateLimiting;
@@ -9,15 +12,58 @@ using MYAcademy_IdentityEmailProject.Settings;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Reject the hosting opt-in that can install unrestricted forwarding before this pipeline.
+if (string.Equals(Environment.GetEnvironmentVariable("ASPNETCORE_FORWARDEDHEADERS_ENABLED"), "true", StringComparison.OrdinalIgnoreCase))
+    throw new InvalidOperationException("Genel forwarded-header modu yerine platformun gÃ¼venilir proxy entegrasyonunu veya ReverseProxySettings:KnownProxies yapÄ±landÄ±rmasÄ±nÄ± kullanÄ±n.");
+
+// Optional explicit single-hop proxy trust. No trust-all forwarded-header mode.
+var proxyAddresses = builder.Configuration.GetSection("ReverseProxySettings:KnownProxies").Get<string[]>() ?? [];
+var trustedProxies = new List<IPAddress>();
+foreach (var address in proxyAddresses)
+{
+    if (!IPAddress.TryParse(address, out var ip) || ip.Equals(IPAddress.Any) || ip.Equals(IPAddress.IPv6Any))
+        throw new InvalidOperationException("ReverseProxySettings:KnownProxies yalnÄ±zca aÃ§Ä±k gÃ¼venilir proxy IP adresleri iÃ§ermelidir.");
+    trustedProxies.Add(ip);
+}
+if (trustedProxies.Count > 0)
+    builder.Services.Configure<ForwardedHeadersOptions>(options =>
+    {
+        options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        options.ForwardLimit = 1;
+        options.KnownIPNetworks.Clear();
+        options.KnownProxies.Clear();
+        foreach (var ip in trustedProxies) options.KnownProxies.Add(ip);
+    });
+
+var storageSettings = builder.Configuration.GetSection("StorageSettings").Get<StorageSettings>() ?? new();
+var storagePaths = new StoragePaths(storageSettings, builder.Environment);
+builder.Services.AddSingleton(storagePaths);
+if (storagePaths.DataProtectionKeysPath != null)
+{
+    // Custom persistence needs deployment-managed ACLs and encryption at rest.
+    builder.Services.AddDataProtection().SetApplicationName("Mailora")
+        .PersistKeysToFileSystem(new DirectoryInfo(storagePaths.DataProtectionKeysPath));
+}
+if (!builder.Environment.IsDevelopment())
+{
+    var resetUrl = builder.Configuration["PasswordResetSettings:BaseUrl"];
+    if (!Uri.TryCreate(resetUrl, UriKind.Absolute, out var resetUri) ||
+        resetUri.Scheme != Uri.UriSchemeHttps || resetUri.IsLoopback ||
+        resetUri.Host.EndsWith(".localhost", StringComparison.OrdinalIgnoreCase) ||
+        !string.IsNullOrEmpty(resetUri.UserInfo) || !string.IsNullOrEmpty(resetUri.Query) ||
+        !string.IsNullOrEmpty(resetUri.Fragment))
+        throw new InvalidOperationException("Production PasswordResetSettings:BaseUrl iÃ§in geÃ§erli, yerel olmayan bir HTTPS adresi gereklidir.");
+}
+
 
 // ==========================================
-// VERÝTABANI
+// VERï¿½TABANI
 // ==========================================
 
 var connectionString =
     builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException(
-        "Veritabaný baðlantý adresi bulunamadý.");
+        "VeritabanÄ± baÄŸlantÄ± adresi bulunamadÄ±.");
 
 builder.Services.AddDbContext<EmailContext>(options =>
 {
@@ -53,7 +99,7 @@ builder.Services.AddIdentity<AppUser, IdentityRole>(options =>
 
 
 // ==========================================
-// TOKEN GEÇERLÝLÝK SÜRESÝ
+// TOKEN GEï¿½ERLï¿½Lï¿½K Sï¿½RESï¿½
 // ==========================================
 
 builder.Services.Configure<DataProtectionTokenProviderOptions>(
@@ -68,6 +114,12 @@ builder.Services.Configure<DataProtectionTokenProviderOptions>(
 // ==========================================
 
 builder.Services.AddControllersWithViews();
+builder.Services.AddSignalR();
+builder.Services.AddScoped<AttachmentService>();
+builder.Services.AddScoped<RecipientService>();
+builder.Services.AddScoped<MessageDeliveryService>();
+builder.Services.AddScoped<NotificationService>();
+builder.Services.AddHostedService<AttachmentCleanupService>();
 
 
 // ==========================================
@@ -79,7 +131,7 @@ builder.Services.Configure<SmtpSettings>(
 
 
 // ==========================================
-// E-POSTA DOÐRULAMA AYARLARI
+// E-POSTA DOï¿½RULAMA AYARLARI
 // ==========================================
 
 builder.Services.Configure<EmailVerificationSettings>(
@@ -88,7 +140,7 @@ builder.Services.Configure<EmailVerificationSettings>(
 
 
 // ==========================================
-// ÞÝFRE SIFIRLAMA AYARLARI
+// ï¿½ï¿½FRE SIFIRLAMA AYARLARI
 // ==========================================
 
 builder.Services.Configure<PasswordResetSettings>(
@@ -97,7 +149,7 @@ builder.Services.Configure<PasswordResetSettings>(
 
 
 // ==========================================
-// SERVÝSLER
+// SERVï¿½SLER
 // ==========================================
 
 builder.Services.AddScoped<IEmailService, EmailService>();
@@ -129,13 +181,14 @@ builder.Services.ConfigureApplicationCookie(options =>
 // RATE LIMITING
 // ==========================================
 
+// These IP limits are per process/instance; the first deployment uses one instance.
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode =
         StatusCodes.Status429TooManyRequests;
 
 
-    // Kullanýcý kayýt sýnýrý
+    // Kullanï¿½cï¿½ kayï¿½t sï¿½nï¿½rï¿½
 
     options.AddPolicy("RegisterPolicy", context =>
         RateLimitPartition.GetFixedWindowLimiter(
@@ -152,7 +205,7 @@ builder.Services.AddRateLimiter(options =>
             }));
 
 
-    // Kullanýcý giriþ sýnýrý
+    // Kullanï¿½cï¿½ giriï¿½ sï¿½nï¿½rï¿½
 
     options.AddPolicy("LoginPolicy", context =>
         RateLimitPartition.GetFixedWindowLimiter(
@@ -169,7 +222,7 @@ builder.Services.AddRateLimiter(options =>
             }));
 
 
-    // E-posta doðrulama sýnýrý
+    // E-posta doï¿½rulama sï¿½nï¿½rï¿½
 
     options.AddPolicy("VerifyEmailPolicy", context =>
         RateLimitPartition.GetFixedWindowLimiter(
@@ -186,7 +239,7 @@ builder.Services.AddRateLimiter(options =>
             }));
 
 
-    // Yeniden kod gönderme sýnýrý
+    // Yeniden kod gï¿½nderme sï¿½nï¿½rï¿½
 
     options.AddPolicy("ResendCodePolicy", context =>
         RateLimitPartition.GetFixedWindowLimiter(
@@ -203,7 +256,7 @@ builder.Services.AddRateLimiter(options =>
             }));
 
 
-    // Þifremi unuttum istek sýnýrý
+    // ï¿½ifremi unuttum istek sï¿½nï¿½rï¿½
 
     options.AddPolicy("ForgotPasswordPolicy", context =>
         RateLimitPartition.GetFixedWindowLimiter(
@@ -220,7 +273,7 @@ builder.Services.AddRateLimiter(options =>
             }));
 
 
-    // Þifre sýfýrlama istek sýnýrý
+    // ï¿½ifre sï¿½fï¿½rlama istek sï¿½nï¿½rï¿½
 
     options.AddPolicy("ResetPasswordPolicy", context =>
         RateLimitPartition.GetFixedWindowLimiter(
@@ -237,7 +290,7 @@ builder.Services.AddRateLimiter(options =>
             }));
 
 
-    // Þifre deðiþtirme istek sýnýrý (YENÝ)
+    // ï¿½ifre deï¿½iï¿½tirme istek sï¿½nï¿½rï¿½ (YENï¿½)
 
     options.AddPolicy("ChangePasswordPolicy", context =>
         RateLimitPartition.GetFixedWindowLimiter(
@@ -253,7 +306,7 @@ builder.Services.AddRateLimiter(options =>
                 AutoReplenishment = true
             }));
 
-    // Mesaj gönderme istek sýnýrý
+    // Mesaj gï¿½nderme istek sï¿½nï¿½rï¿½
 
     options.AddPolicy("SendMessagePolicy", context =>
         RateLimitPartition.GetFixedWindowLimiter(
@@ -269,7 +322,7 @@ builder.Services.AddRateLimiter(options =>
                 AutoReplenishment = true
             }));
 
-    // Ýstek sýnýrý aþýldýðýnda
+    // ï¿½stek sï¿½nï¿½rï¿½ aï¿½ï¿½ldï¿½ï¿½ï¿½nda
 
     options.OnRejected = async (context, cancellationToken) =>
     {
@@ -294,8 +347,8 @@ builder.Services.AddRateLimiter(options =>
         }
 
         await response.WriteAsync(
-            "Çok fazla iþlem gerçekleþtirdiniz. " +
-            "Lütfen bir süre sonra tekrar deneyiniz.",
+            "Ã‡ok fazla iÅŸlem gerÃ§ekleÅŸtirdiniz. " +
+            "LÃ¼tfen bir sÃ¼re sonra tekrar deneyiniz.",
             cancellationToken);
     };
 });
@@ -307,6 +360,8 @@ builder.Services.AddRateLimiter(options =>
 
 var app = builder.Build();
 
+if (trustedProxies.Count > 0) app.UseForwardedHeaders();
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
@@ -315,12 +370,8 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-var profileImagesPath = Path.Combine(
-    app.Environment.WebRootPath,
-    "uploads",
-    "profiles");
-
-Directory.CreateDirectory(profileImagesPath);
+storagePaths.EnsureDirectories();
+var profileImagesPath = storagePaths.ProfileImagesPath;
 
 app.UseStaticFiles(new StaticFileOptions
 {
@@ -343,6 +394,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();
+app.MapHub<MYAcademy_IdentityEmailProject.Hubs.NotificationHub>("/hubs/notifications").RequireAuthorization();
 
 app.MapControllerRoute(
     name: "default",

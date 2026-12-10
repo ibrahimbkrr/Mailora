@@ -5,23 +5,23 @@
     ViewData["ActiveMenu"] = "profile";
 }
 <style>
-.profile-page{width:100%;min-width:0;overflow:auto;padding:28px;color:#303348}
-.profile-shell{max-width:980px;margin:auto;display:grid;gap:20px}
-.profile-card{background:#fff;border:1px solid #E7E5EF;border-radius:18px;overflow:hidden}
-.profile-cover{height:115px;background:radial-gradient(circle at 85% 0, #ffffff88 0 18%, transparent 19%),linear-gradient(110deg,#D9D0F7,#F1EEFC)}
-.profile-head{display:flex;align-items:center;gap:18px;padding:22px;flex-wrap:wrap}
-.profile-avatar{width:88px;height:88px;border-radius:50%;background:#F1EEFC;color:#7467C7;display:grid;place-items:center;font-size:28px;font-weight:700;overflow:hidden;flex:none}
-.profile-avatar img{width:100%;height:100%;object-fit:cover}
-.profile-muted{color:#85899B;font-size:13px;overflow-wrap:anywhere}
-.profile-content{padding:24px}.profile-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
-.profile-field{display:grid;gap:6px;min-width:0}.profile-field label{font-weight:600;font-size:13px}
-.profile-field input,.profile-field textarea{width:100%;border:1px solid #E7E5EF;border-radius:10px;padding:11px 13px;background:#fff;color:#303348;outline:none}
-.profile-field input:focus,.profile-field textarea:focus{border-color:#8B7FD6;box-shadow:0 0 0 3px #F1EEFC}
-.profile-field input[readonly]{background:#F8F7FC;color:#85899B}.profile-field textarea{resize:vertical;min-height:110px}
-.profile-primary{border:0;border-radius:10px;background:#8B7FD6;color:white;padding:12px 18px;font-weight:600}
-.profile-primary:hover{background:#7467C7}.profile-error,.profile-page .field-validation-error{color:#C2476B;font-size:13px}
-.profile-page .validation-summary-valid{display:none}.profile-actions{display:flex;justify-content:flex-end;gap:12px;flex-wrap:wrap}
-@@media(max-width:650px){.profile-page{padding:14px}.profile-grid{grid-template-columns:1fr}.profile-content{padding:18px}}
+.profile-page{width: 100%;min-width: 0;overflow: auto;padding: 28px;color: var(--tone-303348-text)}
+.profile-shell{max-width: 980px;margin: auto;display: grid;gap: 20px}
+.profile-card{background: var(--tone-ffffff);border: 1px solid var(--tone-e7e5ef);border-radius: 18px;overflow: hidden}
+.profile-cover{height: 115px;background: radial-gradient(circle at 85% 0, #ffffff88 0 18%, transparent 19%),linear-gradient(110deg,var(--tone-d9d0f7),var(--tone-f1eefc))}
+.profile-head{display: flex;align-items: center;gap: 18px;padding: 22px;flex-wrap: wrap}
+.profile-avatar{width: 88px;height: 88px;border-radius: 50%;background: var(--tone-f1eefc);color: var(--tone-7467c7-text);display: grid;place-items: center;font-size: 28px;font-weight: 700;overflow: hidden;flex: none}
+.profile-avatar img{width: 100%;height: 100%;object-fit: cover}
+.profile-muted{color: var(--tone-85899b-text);font-size: 13px;overflow-wrap: anywhere}
+.profile-content{padding: 24px}.profile-grid{display: grid;grid-template-columns: 1fr 1fr;gap: 18px}
+.profile-field{display: grid;gap: 6px;min-width: 0}.profile-field label{font-weight: 600;font-size: 13px}
+.profile-field input,.profile-field textarea{width: 100%;border: 1px solid var(--tone-e7e5ef);border-radius: 10px;padding: 11px 13px;background: var(--tone-ffffff);color: var(--tone-303348-text);outline: none}
+.profile-field input:focus,.profile-field textarea:focus{border-color: var(--tone-8b7fd6);box-shadow: 0 0 0 3px var(--tone-f1eefc)}
+.profile-field input[readonly]{background: var(--tone-f8f7fc);color: var(--tone-85899b-text)}.profile-field textarea{resize: vertical;min-height: 110px}
+.profile-primary{border: 0;border-radius: 10px;background: var(--tone-8b7fd6);color: white;padding: 12px 18px;font-weight: 600}
+.profile-primary:hover{background: var(--tone-7467c7)}.profile-error,.profile-page .field-validation-error{color: var(--tone-c2476b-text);font-size: 13px}
+.profile-page .validation-summary-valid{display: none}.profile-actions{display: flex;justify-content: flex-end;gap: 12px;flex-wrap: wrap}
+@@media(max-width:650px){.profile-page{padding: 14px}.profile-grid{grid-template-columns: 1fr}.profile-content{padding: 18px}}
 </style>
 <section class="profile-page">
  <div class="profile-shell">

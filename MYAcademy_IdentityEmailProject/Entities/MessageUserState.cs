@@ -1,4 +1,4 @@
-﻿namespace MYAcademy_IdentityEmailProject.Entities
+namespace MYAcademy_IdentityEmailProject.Entities
 {
     public class MessageUserState
     {
@@ -18,6 +18,8 @@
         public bool IsRead { get; set; }
 
         public bool IsFavorite { get; set; }
+
+        public bool IsArchived { get; set; }
 
         public bool IsDeleted { get; set; }
 

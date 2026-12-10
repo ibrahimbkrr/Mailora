@@ -1,4 +1,4 @@
-﻿@model MYAcademy_IdentityEmailProject.Models.NavbarUserViewModel
+@model MYAcademy_IdentityEmailProject.Models.NavbarUserViewModel
 
 <style>
 
@@ -24,6 +24,7 @@
             id="sidebarToggle"
             type="button"
             aria-label="Menüyü daralt / genişlet"
+            aria-controls="appSidebar"
             title="Menüyü daralt">
 
         <i class="bi bi-list"></i>
@@ -38,8 +39,8 @@
         <i class="bi bi-search"></i>
 
         <input type="search"
-               id="globalSearch"
-               placeholder="Mesajlarda, kişilerde ara…"
+               id="globalSearch" aria-label="Mesajlarda ara"
+               placeholder="Mesajlarda ara…"
                autocomplete="off">
 
         <span class="kbd">Ctrl K</span>
@@ -49,62 +50,24 @@
 
     <div class="nav-actions">
 
-        <!-- Yardım -->
-
-        <button class="icon-btn hide-xs"
-                type="button"
-                title="Yardım">
-
-            <i class="bi bi-question-circle"></i>
-
-        </button>
-
-
-        <!-- Bildirimler -->
-
-        <div class="dropdown">
-
-            <button class="icon-btn"
-                    type="button"
-                    data-bs-toggle="dropdown"
-                    aria-expanded="false"
-                    title="Bildirimler">
-
-                <i class="bi bi-bell"></i>
-
+        <div class="dropdown notification-dropdown">
+            <button class="icon-btn" id="notificationToggle" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" aria-controls="notificationPanel" aria-label="Bildirimler">
+                <i class="bi bi-bell" aria-hidden="true"></i><span id="notificationCount" hidden aria-hidden="true"></span>
             </button>
-
-            <div class="dropdown-menu dropdown-menu-end notif-menu">
-
-                <div class="d-flex justify-content-between align-items-center px-2 pt-1 pb-2">
-
-                    <strong style="font-size:14px">
-                        Bildirimler
-                    </strong>
-
-                </div>
-
-                <div class="text-center py-3"
-                     style="font-size:12.5px;color:var(--muted)">
-
-                    <i class="bi bi-bell-slash d-block mb-2"
-                       style="font-size:24px">
-                    </i>
-
-                    Bildirim özelliği henüz aktif değil.
-
-                </div>
-
-            </div>
-
+            <section class="dropdown-menu dropdown-menu-end notif-menu" id="notificationPanel" aria-labelledby="notificationHeading">
+                <header class="notification-header"><div><h2 id="notificationHeading">Bildirimler</h2><p id="notificationSummary">Bildirim geçmişi</p></div><i class="bi bi-bell" aria-hidden="true"></i></header>
+                <div class="notification-tools"><button type="button" id="readAllNotifications" class="btn btn-sm" disabled><i class="bi bi-check2-all" aria-hidden="true"></i> Tümünü okundu yap</button><button type="button" id="retryNotifications" class="btn btn-sm" aria-label="Bildirimleri yenile" title="Yenile"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i></button></div>
+                <div id="notificationFeedback" role="status" aria-atomic="true"></div>
+                <div id="notificationList" aria-busy="true"><div class="notification-state"><i class="bi bi-hourglass-split" aria-hidden="true"></i><p>Bildirimler yükleniyor…</p></div></div>
+                <footer class="notification-footer"><nav aria-label="Bildirim geçmişi sayfaları"><button type="button" id="previousNotifications" class="btn btn-sm" aria-label="Önceki bildirim sayfası" disabled><i class="bi bi-chevron-left" aria-hidden="true"></i></button><span id="notificationPage">Sayfa 1 / 1</span><button type="button" id="nextNotifications" class="btn btn-sm" aria-label="Sonraki bildirim sayfası" disabled><i class="bi bi-chevron-right" aria-hidden="true"></i></button></nav><small id="notificationConnection" role="status">Anlık bağlantı kuruluyor…</small></footer>
+            </section>
         </div>
-
 
         <!-- Kullanıcı menüsü -->
 
         <div class="dropdown">
 
-            <button class="user-chip"
+            <button class="user-chip" aria-label="Kullanıcı menüsü: @Model.FullName"
                     type="button"
                     data-bs-toggle="dropdown"
                     aria-expanded="false">
@@ -240,28 +203,12 @@
                 </li>
 
 
-                <!-- Görünüm -->
-
-                <li>
-
-                    <a class="dropdown-item"
-                       href="#"
-                       onclick="showToast('Tema seçenekleri yakında eklenecek.','bi-palette');return false;">
-
-                        <i class="bi bi-moon-stars"></i>
-
-                        Görünüm
-
-                    </a>
-
+                <li class="px-3 py-2">
+                    <label for="themePreference">Görünüm</label>
+                    <select id="themePreference" class="form-select form-select-sm">
+                        <option value="system">Sistem teması</option><option value="light">Açık</option><option value="dark">Koyu</option>
+                    </select>
                 </li>
-
-
-                <li>
-                    <hr class="dropdown-divider">
-                </li>
-
-
                 <!-- Güvenli çıkış -->
 
                 <li>

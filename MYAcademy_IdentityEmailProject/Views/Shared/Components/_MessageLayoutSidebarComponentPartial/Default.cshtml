@@ -1,52 +1,11 @@
-﻿@model MYAcademy_IdentityEmailProject.Models.SidebarViewModel
+@model MYAcademy_IdentityEmailProject.Models.SidebarViewModel
 
 @{
     var activeMenu = ViewData["ActiveMenu"]?.ToString();
 
-    int? selectedCategoryId = null;
-
-    if (int.TryParse(
-        Context.Request.Query["categoryId"].ToString(),
-        out var categoryId))
-    {
-        selectedCategoryId = categoryId;
-    }
 }
 
-<style>
 
-    .btn-compose {
-        text-decoration: none;
-    }
-
-    .side-labels .category-link {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        text-decoration: none;
-    }
-
-        .side-labels .category-link .lbl {
-            flex: 1;
-            min-width: 0;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-
-        .side-labels .category-link.active {
-            background: #F1EEFC;
-            color: #7467C7;
-            border-radius: 8px;
-        }
-
-    .sidebar-category-count {
-        font-size: 11px;
-        color: #85899B;
-        margin-left: auto;
-    }
-
-</style>
 
 <aside class="app-sidebar"
        id="appSidebar"
@@ -74,7 +33,7 @@
     <a class="btn-compose"
        asp-controller="Message"
        asp-action="CreateMessage"
-       data-tip="Yeni Mesaj">
+       data-tip="Yeni Mesaj" title="Yeni Mesaj" aria-label="Yeni Mesaj">
 
         <i class="bi bi-pencil-square"></i>
 
@@ -83,6 +42,7 @@
     </a>
 
 
+    <nav class="sidebar-navigation" aria-label="Klasörler ve hesap">
     <!-- ANA MENÜ -->
 
     <div class="nav-section-title">Menü</div>
@@ -97,7 +57,7 @@
                asp-controller="Dashboard"
                asp-action="Index"
                data-menu="dashboard"
-               data-tip="Dashboard">
+               data-tip="Dashboard" title="Dashboard" aria-label="Dashboard">
 
                 <i class="bi bi-grid-1x2"></i>
 
@@ -114,7 +74,7 @@
                asp-controller="Message"
                asp-action="Inbox"
                data-menu="inbox"
-               data-tip="Gelen Kutusu">
+               data-tip="Gelen Kutusu" title="Gelen Kutusu" aria-label="Gelen Kutusu">
 
                 <i class="bi bi-inbox"></i>
 
@@ -140,7 +100,7 @@
                asp-controller="Message"
                asp-action="Sendbox"
                data-menu="sent"
-               data-tip="Gönderilenler">
+               data-tip="Gönderilenler" title="Gönderilenler" aria-label="Gönderilenler">
 
                 <i class="bi bi-send"></i>
 
@@ -157,7 +117,7 @@
                asp-controller="Message"
                asp-action="Drafts"
                data-menu="drafts"
-               data-tip="Taslaklar">
+               data-tip="Taslaklar" title="Taslaklar" aria-label="Taslaklar">
 
                 <i class="bi bi-file-earmark-text"></i>
 
@@ -183,7 +143,7 @@
                asp-controller="Message"
                asp-action="Starred"
                data-menu="starred"
-               data-tip="Yıldızlı Mesajlar">
+               data-tip="Yıldızlı Mesajlar" title="Yıldızlı Mesajlar" aria-label="Yıldızlı Mesajlar">
 
                 <i class="bi bi-star"></i>
 
@@ -204,12 +164,15 @@
 
         <!-- Çöp Kutusu -->
 
-        <li>
+        <li><a class="side-link @(activeMenu == "archive" ? "active" : "")" asp-controller="Message" asp-action="Archive" data-menu="archive" data-tip="Arşiv" title="Arşiv" aria-label="Arşiv">
+                <i class="bi bi-archive"></i><span class="lbl">Arşiv</span><span class="side-badge muted" id="badgeArchive">@Model.ArchiveMessageCount</span>
+            </a></li>
+            <li>
             <a class="side-link @(activeMenu == "trash" ? "active" : "")"
                asp-controller="Message"
                asp-action="Trash"
                data-menu="trash"
-               data-tip="Çöp Kutusu">
+               data-tip="Çöp Kutusu" title="Çöp Kutusu" aria-label="Çöp Kutusu">
 
                 <i class="bi bi-trash3"></i>
 
@@ -243,7 +206,7 @@
                asp-controller="Profile"
                asp-action="Index"
                data-menu="profile"
-               data-tip="Profilim">
+               data-tip="Profilim" title="Profilim" aria-label="Profilim">
 
                 <i class="bi bi-person-circle"></i>
 
@@ -260,7 +223,7 @@
                asp-controller="Profile"
                asp-action="Settings"
                data-menu="settings"
-               data-tip="Ayarlar">
+               data-tip="Ayarlar" title="Ayarlar" aria-label="Ayarlar">
 
                 <i class="bi bi-gear"></i>
 
@@ -277,7 +240,7 @@
                asp-controller="Password"
                asp-action="ChangePassword"
                data-menu="changePassword"
-               data-tip="Şifre Değiştir">
+               data-tip="Şifre Değiştir" title="Şifre Değiştir" aria-label="Şifre Değiştir">
 
                 <i class="bi bi-shield-lock"></i>
 
@@ -289,47 +252,15 @@
     </ul>
 
 
-    <!-- DİNAMİK KATEGORİLER -->
-
-    <div class="nav-section-title">Kategoriler</div>
-
-    <ul class="side-labels">
-
-        @foreach (var category in Model.Categories)
-        {
-            <li>
-
-                <a class="category-link @(activeMenu == "inbox" &&
-                                       selectedCategoryId == category.CategoryId
-                                       ? "active" : "")"
-                                                       asp-controller="Message"
-                                                       asp-action="Inbox"
-                                                       asp-route-categoryId="@category.CategoryId"
-                                                       data-tip="@category.CategoryName">
-
-                    <span class="dot"
-                          style="background:@category.Color">
-                    </span>
-
-                    <span class="lbl">
-                        @category.CategoryName
-                    </span>
-
-                    <span class="sidebar-category-count">
-
-                        @(category.MessageCount > 0
-                                            ? category.MessageCount.ToString()
-                                            : "")
-
-                </span>
-
-                </a>
-
-            </li>
-                }
-
-    </ul>
-
+    </nav>
+    <section class="sidebar-appearance" aria-labelledby="sidebarAppearanceTitle">
+        <h2 id="sidebarAppearanceTitle">Görünüm</h2>
+        <div class="sidebar-theme-options" role="group" aria-label="Tema tercihi">
+            <button type="button" data-theme-preference="light" aria-pressed="false"><i class="bi bi-sun" aria-hidden="true"></i><span>Açık</span><i class="bi bi-check2 theme-selected" aria-hidden="true"></i></button>
+            <button type="button" data-theme-preference="dark" aria-pressed="false"><i class="bi bi-moon" aria-hidden="true"></i><span>Koyu</span><i class="bi bi-check2 theme-selected" aria-hidden="true"></i></button>
+            <button type="button" data-theme-preference="system" aria-pressed="false"><i class="bi bi-display" aria-hidden="true"></i><span>Sistem</span><i class="bi bi-check2 theme-selected" aria-hidden="true"></i></button>
+        </div>
+    </section>
 </aside>
 
 <div class="sidebar-backdrop"

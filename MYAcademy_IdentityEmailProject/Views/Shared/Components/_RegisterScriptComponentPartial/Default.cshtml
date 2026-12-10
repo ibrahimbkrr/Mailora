@@ -466,6 +466,7 @@
 
             const show = input.type === 'password';
 
+            btn.setAttribute('aria-pressed', String(show));
             input.type = show
                 ? 'text'
                 : 'password';
@@ -522,7 +523,7 @@
 
         msg.textContent =
             !terms.checked && showError
-                ? 'Devam etmek için KVKK ve kullanıcı sözleşmesini kabul etmelisiniz.'
+                ? 'Devam etmek için gizlilik ve kullanım bilgilerini kabul etmelisiniz.'
                 : '';
 
         if (!terms.checked && showError) {
@@ -743,7 +744,7 @@
 
         toast(
             'Sözleşme kabul edildi',
-            'KVKK ve kullanıcı sözleşmesi onaylandı.',
+            'Gizlilik ve kullanım bilgileri onaylandı.',
             'success',
             'bi-check2-circle'
         );

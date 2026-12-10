@@ -1,0 +1,22 @@
+@model List<MYAcademy_IdentityEmailProject.Models.AttachmentViewModel>
+@using MYAcademy_IdentityEmailProject.Services
+<div class="attachment-picker" data-attachment-picker data-max-count="@AttachmentService.MaxCount" data-max-file-size="@AttachmentService.MaxFileSize" data-max-total-size="@AttachmentService.MaxTotalSize">
+    <div class="attachment-heading"><strong><i class="bi bi-paperclip" aria-hidden="true"></i> Dosya ekleri</strong><span data-file-count aria-live="polite"></span></div>
+    <label class="attachment-drop">
+        <span>Dosyaları buraya sürükleyin veya cihazınızdan seçin.</span>
+        <input type="file" name="Files" multiple accept=".pdf,.png,.jpg,.jpeg,.txt,.csv" aria-label="Dosya ekleri seçin" />
+    </label>
+    <small>En fazla @AttachmentService.MaxCount dosya · Dosya başına @(AttachmentService.MaxFileSize / (1024 * 1024)) MB · Toplam @(AttachmentService.MaxTotalSize / (1024 * 1024)) MB · PDF, PNG, JPG/JPEG, TXT, CSV</small>
+    <div data-file-error role="alert"></div>
+    <div data-existing-files>
+    @foreach (var file in Model)
+    {
+        <div class="attachment-card" data-size="@file.Size">
+            <i class="bi @file.Icon" aria-hidden="true"></i>
+            <span class="attachment-info"><a asp-controller="Message" asp-action="DownloadAttachment" asp-route-id="@file.Id" title="@file.FileName">@file.FileName</a><small>@System.IO.Path.GetExtension(file.FileName).TrimStart('.').ToUpperInvariant() · @((file.Size / 1024.0).ToString("N1")) KB · Kayıtlı</small></span>
+            <label class="attachment-remove"><input type="checkbox" name="RemoveAttachmentIds" value="@file.Id" checked="@(file.IsRemoved ? "checked" : null)" aria-label="@file.FileName ekini kaldır" /> Eki kaldır</label>
+        </div>
+    }
+    </div>
+    <div data-new-files></div>
+</div>

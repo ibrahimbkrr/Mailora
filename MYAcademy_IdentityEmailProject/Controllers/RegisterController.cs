@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.RateLimiting;
 namespace MYAcademy_IdentityEmailProject.Controllers
 {
     [AllowAnonymous]
+    [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public class RegisterController : Controller
     {
         private readonly UserManager<AppUser> _userManager;
@@ -185,10 +186,9 @@ namespace MYAcademy_IdentityEmailProject.Controllers
                     subject,
                     body);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 _logger.LogError(
-                    ex,
                     "Doğrulama e-postası gönderilemedi. " +
                     "UserId: {UserId}",
                     appUser.Id);
