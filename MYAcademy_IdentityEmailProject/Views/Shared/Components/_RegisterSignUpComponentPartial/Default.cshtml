@@ -27,7 +27,7 @@
               asp-antiforgery="true">
 
             <div asp-validation-summary="ModelOnly"
-                 style="color:#C2476B; font-size:13px; margin-bottom:15px;">
+                 class="server-summary" role="alert">
             </div>
 
             <div class="form-grid">
@@ -141,7 +141,7 @@
                 <div class="field span-2" data-field="email">
 
                     <label for="email">
-                        Email <span class="req">*</span>
+                        E-posta <span class="req">*</span>
                     </label>
 
                     <div class="input-wrap">
@@ -196,7 +196,7 @@
                         <i class="bi bi-exclamation-circle-fill state err"></i>
 
                         <button type="button"
-                                class="eye-btn"
+                                class="eye-btn" aria-pressed="false"
                                 data-eye="password"
                                 aria-label="Şifreyi göster"
                                 title="Şifreyi göster">
@@ -218,6 +218,7 @@
                           class="server-validation"></span>
 
                     <div class="pw-box">
+                        <p class="auth-password-help">8–128 karakter; en az bir büyük harf, küçük harf, rakam ve özel karakter. Gösterge yardımcıdır; şifre sunucuda doğrulanır.</p>
 
                         <div class="strength"
                              id="strength"
@@ -270,7 +271,7 @@
                         <i class="bi bi-exclamation-circle-fill state err"></i>
 
                         <button type="button"
-                                class="eye-btn"
+                                class="eye-btn" aria-pressed="false"
                                 data-eye="confirmPassword"
                                 aria-label="Şifreyi göster"
                                 title="Şifreyi göster">
@@ -311,7 +312,7 @@
                                     class="linkish"
                                     data-open-kvkk>
 
-                                KVKK ve kullanıcı sözleşmesini
+                                Gizlilik ve kullanım bilgilerini
 
                             </button>
 

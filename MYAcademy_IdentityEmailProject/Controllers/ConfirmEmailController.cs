@@ -143,6 +143,7 @@ namespace MYAcademy_IdentityEmailProject.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [EnableRateLimiting("ResendCodePolicy")]
         public async Task<IActionResult> ResendVerificationCode(
             ResendVerificationCodeViewModel model)
         {
@@ -225,10 +226,9 @@ namespace MYAcademy_IdentityEmailProject.Controllers
                     subject,
                     body);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 _logger.LogError(
-                    ex,
                     "Yeni doğrulama e-postası gönderilemedi. " +
                     "UserId: {UserId}",
                     user.Id);

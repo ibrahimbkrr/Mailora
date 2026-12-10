@@ -1,4 +1,7 @@
 ﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using MYAcademy_IdentityEmailProject.Context;
+using System.Data.Common;
 using Microsoft.Extensions.Options;
 using MYAcademy_IdentityEmailProject.Entities;
 using MYAcademy_IdentityEmailProject.Enums;
@@ -14,6 +17,7 @@ namespace MYAcademy_IdentityEmailProject.Services
         : IEmailVerificationService
     {
         private readonly UserManager<AppUser> _userManager;
+        private readonly EmailContext _db;
 
         private readonly EmailVerificationSettings _settings;
 
@@ -28,10 +32,12 @@ namespace MYAcademy_IdentityEmailProject.Services
 
         public EmailVerificationService(
             UserManager<AppUser> userManager,
+            EmailContext db,
             IOptions<EmailVerificationSettings> options,
             ILogger<EmailVerificationService> logger)
         {
             _userManager = userManager;
+            _db = db;
             _settings = options.Value;
             _logger = logger;
 
@@ -50,6 +56,58 @@ namespace MYAcademy_IdentityEmailProject.Services
         // ==========================================
         // GİZLİ ANAHTARI OKUMA
         // ==========================================
+
+        // Both verification and resend lock the same SQL Server row until commit.
+        // UserManager retains Identity validation and concurrency-stamp updates.
+        private async Task<bool> LockAndReloadAsync(AppUser user)
+        {
+            var current = await _db.Users.FromSqlInterpolated(
+                $"SELECT * FROM [AspNetUsers] WITH (UPDLOCK, ROWLOCK) WHERE [Id] = {user.Id}")
+                .AsNoTracking().SingleOrDefaultAsync();
+            if (current == null) return false;
+            await _db.Entry(user).ReloadAsync();
+            return true;
+        }
+
+        public async Task<bool> SaveVerificationCodeAsync(AppUser user, string code)
+        {
+            try
+            {
+                await using var transaction = await _db.Database.BeginTransactionAsync();
+                if (!await LockAndReloadAsync(user)) return false;
+                var saved = await SaveVerificationCodeCoreAsync(user, code);
+                if (saved) await transaction.CommitAsync();
+                return saved;
+            }
+            catch (Exception ex) when (ex is DbException or DbUpdateException)
+            {
+                _logger.LogWarning("Doğrulama kodu güncellemesi tamamlanamadı.");
+                return false;
+            }
+        }
+
+        public async Task<EmailVerificationResult> VerifyCodeAsync(AppUser user, string code)
+        {
+            var expectedHash = user.ValidCodeHash;
+            var expectedSentDate = user.ValidCodeLastSentDate;
+            try
+            {
+                await using var transaction = await _db.Database.BeginTransactionAsync();
+                if (!await LockAndReloadAsync(user)) return EmailVerificationResult.UpdateFailed;
+                if (user.EmailConfirmed) return EmailVerificationResult.AlreadyConfirmed;
+                // Do not apply an old request to a newly issued code, even if digits repeat.
+                if (user.ValidCodeHash != expectedHash || user.ValidCodeLastSentDate != expectedSentDate)
+                    return EmailVerificationResult.UpdateFailed;
+                var result = await VerifyCodeCoreAsync(user, code);
+                if (result != EmailVerificationResult.UpdateFailed) await transaction.CommitAsync();
+                return result;
+            }
+            catch (Exception ex) when (ex is DbException or DbUpdateException)
+            {
+                _logger.LogWarning("Doğrulama işlemi tamamlanamadı.");
+                return EmailVerificationResult.UpdateFailed;
+            }
+        }
 
         private byte[] GetSecretKey()
         {
@@ -217,7 +275,7 @@ namespace MYAcademy_IdentityEmailProject.Services
         // DOĞRULAMA KODUNU KAYDETME
         // ==========================================
 
-        public async Task<bool> SaveVerificationCodeAsync(
+        private async Task<bool> SaveVerificationCodeCoreAsync(
             AppUser user,
             string code)
         {
@@ -280,7 +338,7 @@ namespace MYAcademy_IdentityEmailProject.Services
         // DOĞRULAMA KODUNU KONTROL ETME
         // ==========================================
 
-        public async Task<EmailVerificationResult> VerifyCodeAsync(
+        private async Task<EmailVerificationResult> VerifyCodeCoreAsync(
             AppUser user,
             string code)
         {

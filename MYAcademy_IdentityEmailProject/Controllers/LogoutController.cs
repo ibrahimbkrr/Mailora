@@ -25,7 +25,8 @@ namespace MYAcademy_IdentityEmailProject.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> SignOut()
+        [ActionName("SignOut")]
+        public async Task<IActionResult> SignOutUser()
         {
             await _signInManager.SignOutAsync();
 

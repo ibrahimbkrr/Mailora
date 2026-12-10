@@ -1,0 +1,10 @@
+<p>Mailora, eğitim ve portfolyo amacıyla geliştirilmiş bir mesaj yönetim projesidir. Bu açıklama uygulamanın mevcut veri kullanımını özetler; tamamlanmış bir hukuki aydınlatma metni değildir.</p>
+<h2>Hesap ve mesaj verileri</h2>
+<p>Hesap oluştururken ad, soyad, kullanıcı adı ve e-posta adresi alınır. Şifreler ASP.NET Core Identity aracılığıyla özetlenerek saklanır. E-posta doğrulaması için süreli kod, şifre sıfırlama için süreli bağlantı kullanılır.</p>
+<p>Mesaj içeriği, alıcı adresleri, dosya ekleri, taslaklar, bildirimler ve kullanıcıya özel okundu, yıldız, arşiv ve çöp kutusu durumları saklanır. Profil açıklaması ve fotoğrafı isteğe bağlıdır. Profil fotoğrafları bağlantısını bilen kişiler tarafından görüntülenebilir.</p>
+<h2>Gönderim ve oturum</h2>
+<p>Hesap e-postaları ve harici mesajlar yapılandırılan SMTP sağlayıcısı üzerinden gönderilir. Dahili mesajlar uygulama veritabanında tutulur. Oturum ve form güvenliği için çerezler; tema tercihi için tarayıcı depolaması kullanılır. İşlem sınırlarında istemci IP adresi, bazı uygulama loglarında kullanıcı kimliği kullanılır.</p>
+<h2>Kullanım sınırları</h2>
+<p>Hassas veya başkalarına ait kişisel verileri deneme amacıyla yüklemeyin. İstenmeyen toplu e-posta, zararlı dosya paylaşımı ve yetkisiz erişim girişimlerinde bulunmayın. Dosya türü kontrolleri antivirüs taraması değildir; e-posta gönderimi kesin teslimat garantisi vermez.</p>
+<h2>Yayın öncesi doğrulama</h2>
+<p>Proje sahibi; veri sorumlusunu ve iletişim kanalını, saklama ve silme sürelerini, barındırma ve SMTP sağlayıcılarını, veri aktarım koşullarını ve kullanıcı başvuru sürecini gerçek deployment için belirlemelidir. Gerçek kullanıcıların kayıt olabileceği herkese açık yayın öncesinde gizlilik ve kullanım koşulları ayrıca onaylanmalıdır.</p>

@@ -3,10 +3,8 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using MYAcademy_IdentityEmailProject.Entities;
 using MYAcademy_IdentityEmailProject.Models;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Formats;
-using SixLabors.ImageSharp.Formats.Jpeg;
-using SixLabors.ImageSharp.Processing;
+using MYAcademy_IdentityEmailProject.Services;
+using SkiaSharp;
 using System.Globalization;
 
 namespace MYAcademy_IdentityEmailProject.Controllers;
@@ -16,16 +14,16 @@ namespace MYAcademy_IdentityEmailProject.Controllers;
 public class ProfileController : Controller
 {
     private readonly UserManager<AppUser> _users;
-    private readonly IWebHostEnvironment _environment;
+    private readonly StoragePaths _paths;
     private readonly ILogger<ProfileController> _logger;
     private const string Prefix = "/uploads/profiles/";
     private const long MaxBytes = 2 * 1024 * 1024;
-    private string Folder => Path.Combine(_environment.WebRootPath, "uploads", "profiles");
+    private string Folder => _paths.ProfileImagesPath;
 
-    public ProfileController(UserManager<AppUser> users, IWebHostEnvironment environment, ILogger<ProfileController> logger)
+    public ProfileController(UserManager<AppUser> users, StoragePaths paths, ILogger<ProfileController> logger)
     {
         _users = users;
-        _environment = environment;
+        _paths = paths;
         _logger = logger;
     }
 
@@ -67,7 +65,7 @@ public class ProfileController : Controller
         if (model.ProfileImage != null)
         {
             try { newUrl = await StoreImageAsync(model.ProfileImage); }
-            catch (Exception ex) when (ex is InvalidDataException or UnknownImageFormatException or InvalidImageContentException or NotSupportedException or ArgumentException)
+            catch (Exception ex) when (ex is InvalidDataException or NotSupportedException or ArgumentException)
             {
                 ModelState.AddModelError(nameof(model.ProfileImage), "Geçerli bir JPG, PNG veya WEBP seçin (en fazla 2 MB, 4096×4096 piksel).");
                 return View(model);
@@ -120,20 +118,30 @@ public class ProfileController : Controller
         var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
         if (extension is not (".jpg" or ".jpeg" or ".png" or ".webp")) throw new InvalidDataException();
         using var input = new MemoryStream();
-        await file.CopyToAsync(input);
-        if (input.Length > MaxBytes) throw new InvalidDataException();
-        input.Position = 0;
-        var format = Image.DetectFormat(input);
-        if (format.Name.ToUpperInvariant() is not ("JPEG" or "PNG" or "WEBP")) throw new InvalidDataException();
-        input.Position = 0;
-        var options = new DecoderOptions { MaxFrames = 1, SkipMetadata = true };
-        var info = Image.Identify(options, input);
-        if (info.Width <= 0 || info.Height <= 0 || info.Width > 4096 || info.Height > 4096) throw new InvalidDataException();
-        input.Position = 0;
-        using var image = Image.Load(options, input);
-        image.Mutate(x => x.Resize(new ResizeOptions { Size = new Size(512, 512), Mode = ResizeMode.Max }));
-        using var output = new MemoryStream();
-        await image.SaveAsync(output, new JpegEncoder { Quality = 85, SkipMetadata = true });
+        await using (var upload = file.OpenReadStream())
+        {
+            var block = new byte[81920];
+            int count;
+            while ((count = await upload.ReadAsync(block)) > 0)
+            {
+                if (input.Length + count > MaxBytes) throw new InvalidDataException();
+                await input.WriteAsync(block.AsMemory(0, count));
+            }
+        }
+        if (input.Length != file.Length) throw new InvalidDataException();
+        using var decoded = ImageDecoder.DecodeFirstFrame(input.ToArray(), 4096, 4096L * 4096,
+            SKEncodedImageFormat.Jpeg, SKEncodedImageFormat.Png, SKEncodedImageFormat.Webp);
+        // The old pipeline did not auto-orient EXIF; preserve its pixel orientation.
+        var scale = 512.0 / Math.Max(decoded.Width, decoded.Height);
+        var width = Math.Clamp((int)Math.Round(decoded.Width * scale), 1, 512);
+        var height = Math.Clamp((int)Math.Round(decoded.Height * scale), 1, 512);
+        using var resized = decoded.Resize(new SKImageInfo(width, height, SKColorType.Rgba8888, SKAlphaType.Premul),
+            new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.None))
+            ?? throw new InvalidDataException();
+        // Encode a fresh raster image: source EXIF/XMP/GPS metadata is not copied.
+        using var image = SKImage.FromBitmap(resized) ?? throw new InvalidDataException();
+        using var encoded = image.Encode(SKEncodedImageFormat.Jpeg, 85) ?? throw new InvalidDataException();
+        using var output = new MemoryStream(encoded.ToArray(), writable: false);
         Directory.CreateDirectory(Folder);
         var name = Guid.NewGuid().ToString("N") + ".jpg";
         var path = Path.Combine(Folder, name);

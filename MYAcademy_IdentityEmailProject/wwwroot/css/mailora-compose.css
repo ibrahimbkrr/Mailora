@@ -1,0 +1,75 @@
+/* Compose only: existing form contracts and plain-text editor are retained. */
+#compose { width: 100%; max-width: 1120px; min-width: 0; margin: 0 auto; }
+#compose .cmp-head { align-items: center; gap: 16px; margin-bottom: 20px; }
+#compose .cmp-head h1 { display: flex; align-items: center; gap: 12px; font-size: clamp(22px, 2vw, 28px); letter-spacing: -.6px; }
+#compose .cmp-head h1 i { color: var(--accent); }
+#compose .cmp-head p { margin: 8px 0 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
+#compose .cmp-status { flex-shrink: 0; background: var(--card); color: var(--muted); border: 1px solid var(--border); }
+#compose .cmp-card { border: 1px solid var(--border); border-radius: 16px; background: var(--card); box-shadow: none; overflow: visible; }
+#compose .cmp-fields { padding: 6px 24px 0; }
+#compose .cmp-row { display: grid; grid-template-columns: 76px minmax(0, 1fr); align-items: center; gap: 8px 14px; padding: 14px 0; min-height: 0; }
+#compose .cmp-label { width: auto; font-size: 12px; color: var(--muted); }
+#compose .cmp-from { display: flex; align-items: baseline; flex-wrap: wrap; gap: 5px 10px; min-width: 0; color: var(--text); }
+#compose .cmp-from b, #compose .cmp-from span { overflow-wrap: anywhere; font-size: 13px; }
+#compose .cmp-from small { flex-basis: 100%; font-size: 11px; color: var(--muted); }
+#compose .cmp-subject, #compose .cmp-row > input:not([hidden]), #compose .cmp-select { width: 100%; min-width: 0; min-height: 44px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 9px; background: var(--bg); color: var(--text); font: inherit; font-size: 13px; }
+#compose #cmpTo[readonly] { background: var(--lavender); }
+#compose .cmp-select-wrap { position: relative; min-width: 0; }
+#compose .cmp-select { appearance: none; padding-right: 36px; white-space: nowrap; text-overflow: ellipsis; }
+#compose .cmp-select-wrap > i { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--muted); }
+#compose .cmp-select-dot { display: none; }
+#compose .cmp-field-help, #compose .cmp-err { grid-column: 2; padding: 0; margin: 0; font-size: 11px; line-height: 1.6; }
+#compose .cmp-field-help { color: var(--muted); }
+#compose .cmp-err { color: var(--tone-c2476b-text); }
+#compose .cmp-row.has-error { background: transparent; }
+#compose .has-error :is(input:not([hidden]), select, textarea, .recipient-editor) { border-color: var(--tone-c2476b-text); }
+#compose .cmp-recipient-toggles { grid-column: 2; display: flex; gap: 6px; justify-content: flex-end; }
+#compose .cmp-recipient-toggles button { min-width: 44px; min-height: 32px; border: 1px solid var(--border); border-radius: 7px; background: var(--card); color: var(--muted); font-size: 11px; font-weight: 700; }
+#compose .cmp-recipient-toggles button[aria-expanded='true'] { border-color: var(--accent); background: var(--lavender); color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+#compose .recipient-editor { min-width: 0; width: 100%; padding: 7px; background: var(--bg); border: 1px solid var(--border); border-radius: 9px; }
+#compose .recipient-editor > input { min-height: 32px; padding: 6px; font-size: 12px; }
+#compose .cmp-editor-wrap { position: relative; margin: 0; padding: 20px 24px; background: transparent; }
+#compose .cmp-editor-label { display: block; color: var(--text); font-size: 13px; font-weight: 700; margin-bottom: 10px; }
+#compose .compose-textarea { display: block; width: 100%; min-height: 300px; padding: 18px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); color: var(--text); font: inherit; font-size: 14px; line-height: 1.8; resize: vertical; white-space: pre-wrap; }
+#compose .cmp-counter { position: static; display: block; margin: 8px 0 0; padding: 0; background: transparent; border: 0; text-align: right; color: var(--muted); font-size: 11px; }
+#compose .cmp-editor-wrap .cmp-err { position: static; margin-top: 8px; }
+#compose .compose-errors, #compose .alert { margin: 16px 24px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 10px; font-size: 13px; overflow-wrap: anywhere; }
+#compose .compose-errors { color: var(--tone-c2476b-text); background: var(--rose); }
+#compose .compose-errors ul { margin: 0; padding-left: 18px; }
+#compose .validation-summary-valid { display: none; }
+#compose .compose-quote { margin: 0 24px 20px; padding: 14px; border-left: 3px solid var(--accent); background: var(--bg); border-radius: 8px; }
+#compose .compose-quote summary { cursor: pointer; font-size: 12px; font-weight: 700; }
+#compose .compose-quote pre { font: inherit; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; margin: 12px 0 0; line-height: 1.7; }
+#compose .attachment-picker { margin: 0 24px 20px; }
+#compose .cmp-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 18px 24px; border-top: 1px solid var(--border); background: transparent; }
+#compose .cmp-actions :is(.btn-send, .btn-soft) { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: auto; min-height: 44px; padding: 11px 16px; border-radius: 9px; font-size: 12px; white-space: nowrap; margin: 0; }
+#compose .cmp-actions .btn-send { background: var(--accent); color: #fff; border: 1px solid var(--accent); }
+#compose .cmp-actions .btn-soft { background: var(--card); color: var(--text); border: 1px solid var(--border); }
+#compose .cmp-actions .danger { color: var(--tone-c2476b-text); }
+#compose .cmp-hint { margin-left: auto; font-size: 10px; }
+#compose :is(button, input, select, textarea, summary):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+#compose button:hover { filter: brightness(.97); }
+#compose button:disabled { opacity: .55; cursor: wait; }
+#compose input::placeholder, #compose textarea::placeholder { color: var(--muted); opacity: 1; }
+@media (max-width: 700px) {
+    #compose .cmp-head { flex-wrap: wrap; }
+    #compose .cmp-fields { padding: 4px 16px 0; }
+    #compose .cmp-row { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    #compose .cmp-field-help, #compose .cmp-err, #compose .cmp-recipient-toggles { grid-column: 1; }
+    #compose .cmp-editor-wrap, #compose .cmp-actions { padding: 16px; }
+    #compose .compose-textarea { min-height: 260px; padding: 12px; }
+    #compose .compose-quote, #compose .attachment-picker { margin-left: 16px; margin-right: 16px; }
+    #compose .compose-errors, #compose .alert { margin: 14px 16px; }
+    #compose .cmp-hint { width: 100%; margin: 4px 0 0; }
+    #compose .cmp-actions :is(.btn-send, .btn-soft) { flex: 1 1 180px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    #compose *, #compose *::before, #compose *::after { animation: none !important; transition: none !important; }
+}
+
+@media (min-width: 701px) {
+    #compose #rowTo { grid-template-columns: 76px minmax(0, 1fr) auto; }
+    #compose #rowTo .cmp-recipient-toggles { grid-column: 3; grid-row: 1; }
+    #compose #rowTo .cmp-field-help, #compose #rowTo .cmp-err { grid-column: 2 / -1; }
+}
+#compose [hidden] { display: none !important; }

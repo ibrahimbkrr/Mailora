@@ -3,71 +3,107 @@
 @{
     Layout = "~/Views/MessageLayout/Index.cshtml";
     bool trash = (bool)ViewBag.IsTrash;
-    string title = trash ? "Çöp Kutusu" : "Yıldızlı Mesajlar";
-    string action = trash ? "Trash" : "Starred";
+    bool archive = ViewBag.IsArchive == true;
+    string title = archive ? "Arşiv" : trash ? "Çöp Kutusu" : "Yıldızlı Mesajlar";
+    string action = archive ? "Archive" : trash ? "Trash" : "Starred";
+    string icon = archive ? "bi-archive" : trash ? "bi-trash3" : "bi-star";
     string userId = (string)ViewBag.UserId;
-    int page = (int)ViewBag.Page;
+    int currentPage = (int)ViewBag.Page;
     int pages = (int)ViewBag.Pages;
+    int total = (int)ViewBag.Total;
+    string? search = (string?)ViewBag.SearchText;
+    var first = total == 0 ? 0 : (currentPage - 1) * 20 + 1;
+    var last = total == 0 ? 0 : first + Model.Count - 1;
     ViewData["Title"] = title;
-    ViewData["ActiveMenu"] = trash ? "trash" : "starred";
+    ViewData["ActiveMenu"] = archive ? "archive" : trash ? "trash" : "starred";
+    ViewData["MailFolderStyles"] = true;
     var tr = CultureInfo.GetCultureInfo("tr-TR");
 }
-<style>
-    .mf-page { padding:24px; width:100%; min-width:0; overflow:auto; }
-    .mf-card { background:var(--card,#fff); border:1px solid #E7E5EF; border-radius:16px; padding:22px; }
-    .mf-row { border-bottom:1px solid #E7E5EF; padding:16px 0; overflow-wrap:anywhere; }
-    .mf-row summary { cursor:pointer; }
-    .mf-meta { color:var(--muted,#85899B); font-size:12px; margin-top:6px; }
-    .mf-body { white-space:pre-wrap; overflow-wrap:anywhere; background:#F8F7FC; color:#303348; padding:16px; border-radius:10px; margin:12px 0; }
-    .mf-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
-</style>
-<section class="mf-page">
-    <div class="mf-card">
-        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-            <div><h1 style="font-size:24px"><i class="bi @(trash ? "bi-trash3" : "bi-star") me-2"></i>@title</h1><div class="mf-meta">@ViewBag.Total mesaj</div></div>
-            <a asp-controller="Message" asp-action="Inbox" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i> Gelen Kutusu</a>
-        </div>
-        @if (TempData["MessageSuccess"] is string success)
-        { <div class="alert alert-success" role="status">@success</div> }
-        @if (trash)
-        { <p class="mf-meta">Geri yüklenen mesajlar önceki kutularına döner. Kalıcı silme yalnızca sizin kopyanızı etkiler.</p> }
+@functions {
+    static string Initials(string text) => string.IsNullOrWhiteSpace(text) ? "?" : string.Concat(text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(s => s[0])).ToUpper(CultureInfo.GetCultureInfo("tr-TR"));
+    static string Preview(string? text) {
+        var value = System.Text.RegularExpressions.Regex.Replace(text ?? "", @"\s+", " ").Trim();
+        return value.Length > 140 ? value[..140] + "…" : value;
+    }
+}
+<section class="mail-folders @(trash ? "ml-trash" : "")" aria-labelledby="folderTitle">
+    <div class="ml-panel">
+        <header class="ml-header">
+            <div class="ml-heading"><span class="ml-heading-icon"><i class="bi @icon" aria-hidden="true"></i></span><div><h1 id="folderTitle">@title</h1><p>@total.ToString("N0", tr) @(archive && !string.IsNullOrWhiteSpace(search) ? "eşleşen mesaj" : "mesaj")</p></div></div>
+            <a asp-controller="Message" asp-action="Inbox" class="ml-btn ml-secondary"><i class="bi bi-arrow-left" aria-hidden="true"></i> Gelen Kutusu</a>
+        </header>
+        @if (TempData["MessageSuccess"] is string success) { <div class="ml-alert ml-success" role="status"><i class="bi bi-check-circle" aria-hidden="true"></i>@success</div> }
+        @if (TempData["MessageWarning"] is string warning) { <div class="ml-alert ml-warning" role="alert"><i class="bi bi-exclamation-circle" aria-hidden="true"></i>@warning</div> }
+        @if (TempData["MessageError"] is string error) { <div class="ml-alert ml-danger" role="alert"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i>@error</div> }
+        @if (archive)
+        {
+            <form method="get" asp-action="Archive" class="ml-toolbar ml-search-form">
+                <label for="archiveSearch" class="visually-hidden">Arşivde ara</label>
+                <span class="ml-search"><i class="bi bi-search" aria-hidden="true"></i><input type="search" id="archiveSearch" name="q" value="@search" maxlength="200" placeholder="Arşivde konu, kişi veya içerik ara" /></span>
+                <button type="submit" class="ml-btn ml-secondary"><i class="bi bi-search" aria-hidden="true"></i> Ara</button>
+                @if (!string.IsNullOrWhiteSpace(search)) { <a asp-action="Archive" class="ml-btn ml-ghost">Aramayı temizle</a> }
+            </form>
+        }
+        else
+        {
+            <div class="ml-toolbar"><span class="ml-help">@(trash ? "Geri yükleme önceki klasörü korur. Kalıcı silme yalnızca sizin kopyanızı etkiler." : "Yıldızladığınız gelen ve gönderilen mesajlar.")</span></div>
+        }
+        <div class="ml-list">
         @if (Model.Count == 0)
-        { <div class="text-center py-5"><i class="bi @(trash ? "bi-trash3" : "bi-star") fs-2"></i><h6 class="mt-3">@(trash ? "Çöp kutunuz boş" : "Yıldızlı mesajınız yok")</h6></div> }
+        {
+            <div class="ml-empty"><i class="bi @(archive && !string.IsNullOrWhiteSpace(search) ? "bi-search" : icon)" aria-hidden="true"></i>
+                <h2>@(archive && !string.IsNullOrWhiteSpace(search) ? "Aramanızla eşleşen mesaj bulunamadı" : archive ? "Arşiviniz boş" : trash ? "Çöp kutunuz boş" : "Yıldızlı mesajınız bulunmuyor")</h2>
+                <p>@(archive && !string.IsNullOrWhiteSpace(search) ? "Farklı bir arama ifadesi deneyin veya aramayı temizleyin." : "Bu klasöre taşıdığınız mesajlar burada listelenecek.")</p>
+                @if (archive && !string.IsNullOrWhiteSpace(search)) { <a asp-action="Archive" class="ml-btn ml-secondary">Aramayı temizle</a> }
+            </div>
+        }
         @foreach (var state in Model)
         {
             var m = state.Message;
             bool sent = m.SenderId == userId;
-            <details class="mf-row">
-                <summary>
-                    <strong>@m.Subject</strong>
-                    <div class="mf-meta">@(sent ? "Alıcı: " + m.ReceiverEmail : "Gönderen: " + m.SenderEmail) · @(m.SentDate?.ToString("dd MMM yyyy HH:mm", tr) ?? "—") · @m.Category?.CategoryName</div>
-                    @if (trash && state.DeletedDate.HasValue)
-                    { <div class="mf-meta">Silinme: @state.DeletedDate.Value.ToString("dd MMM yyyy HH:mm", tr)</div> }
-                </summary>
-                <div class="mf-body">@m.MessageBody</div>
-                <form asp-controller="Message" asp-action="FolderAction" method="post" asp-antiforgery="true" class="mf-actions">
-                    <input type="hidden" name="id" value="@m.Id" />
+            var addresses = m.ReceiverEmail.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+            var person = sent ? addresses.FirstOrDefault() ?? "Alıcı bilgisi yok" : m.SenderEmail;
+            <article class="ml-row ml-folder-row @(!state.IsRead && !sent ? "ml-unread" : "")">
+                <details class="ml-expand">
+                    <summary class="ml-row-link" title="Mesaj içeriğini aç veya kapat">
+                        <span class="ml-avatar" aria-hidden="true">@Initials(person)</span>
+                        <span class="ml-person"><strong>@person</strong><small><i class="bi @(sent ? "bi-arrow-up-right" : "bi-arrow-down-left")" aria-hidden="true"></i> @(sent ? "Gönderilen" : "Gelen") @if (sent && addresses.Length > 1) { <span class="ml-count">+@(addresses.Length - 1) alıcı</span> }</small></span>
+                        <span class="ml-content"><strong class="ml-subject"><i class="bi bi-chevron-down ml-expand-icon" aria-hidden="true"></i> @if (state.IsFavorite) { <i class="bi bi-star-fill ml-starred" aria-label="Yıldızlı"></i> } @(string.IsNullOrWhiteSpace(m.Subject) ? "Konu yok" : m.Subject)</strong><span class="ml-preview">@Preview(m.MessageBody)</span>
+                            @if (!state.IsRead && !sent) { <small class="ml-unread-label">Okunmadı</small> }
+                        </span>
+                        <span class="ml-category-slot">
+                        @if (!string.IsNullOrWhiteSpace(m.Category?.CategoryName)) { <span class="mailora-category ml-category ml-category-@((m.CategoryId ?? 0) % 8)" title="@m.Category.CategoryName"><span class="category-text">@m.Category.CategoryName</span></span> }
+                    </span>
+                    <span class="ml-meta">
+                            <time datetime="@(m.SentDate?.ToString("O"))" title="Gönderim tarihi">@(m.SentDate?.ToString("dd MMM HH:mm", tr) ?? "—")</time>
+                            @if (trash && state.DeletedDate.HasValue) { <small>Silinme: @state.DeletedDate.Value.ToString("dd MMM HH:mm", tr)</small> }
+
+                        </span>
+                    </summary>
+                    <div class="ml-expanded-body">@m.MessageBody</div>
+                </details>
+                <form asp-controller="Message" asp-action="FolderAction" method="post" asp-antiforgery="true" class="ml-row-actions">
+                    <input type="hidden" name="from" value="@(archive ? "archive" : "starred")" /><input type="hidden" name="id" value="@m.Id" />
                     @if (trash)
                     {
-                        <button type="submit" name="operation" value="restore" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-counterclockwise"></i> Geri Yükle</button>
-                        <button type="submit" name="operation" value="permanent" class="btn btn-sm btn-outline-danger" onclick="return confirm('Mesaj kendi hesabınızdan kalıcı olarak silinsin mi?');"><i class="bi bi-trash3"></i> Kalıcı Sil</button>
+                        <button type="submit" name="operation" value="restore" class="ml-btn ml-secondary" title="Mesajı geri yükle"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Geri yükle</button>
+                        <button type="submit" name="operation" value="permanent" class="ml-btn ml-danger ml-permanent" onclick="return confirm('Mesaj kendi hesabınızdan kalıcı olarak silinsin mi?');" title="Yalnızca kendi kopyanızı kalıcı silin"><i class="bi bi-trash3-fill" aria-hidden="true"></i> Kalıcı sil</button>
                     }
                     else
                     {
-                        <button type="submit" name="operation" value="unstar" class="btn btn-sm btn-outline-secondary"><i class="bi bi-star-fill"></i> Yıldızı Kaldır</button>
-                        <button type="submit" name="operation" value="delete" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash3"></i> Çöp Kutusuna Taşı</button>
+                        <a asp-action="Detail" asp-route-id="@m.Id" class="ml-btn ml-icon" title="Konuşmayı aç" aria-label="Konuşmayı aç"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a>
+                        <button type="submit" name="operation" value="@(state.IsArchived ? "unarchive" : "archive")" class="ml-btn ml-icon" title="@(state.IsArchived ? "Arşivden çıkar" : "Arşivle")" aria-label="@(state.IsArchived ? "Arşivden çıkar" : "Arşivle")"><i class="bi @(state.IsArchived ? "bi-box-arrow-up" : "bi-archive")" aria-hidden="true"></i></button>
+                        @if (state.IsFavorite) { <button type="submit" name="operation" value="unstar" class="ml-btn ml-icon ml-starred" title="Yıldızı kaldır" aria-label="Yıldızı kaldır"><i class="bi bi-star-fill" aria-hidden="true"></i></button> }
+                        <button type="submit" name="operation" value="delete" onclick="return confirm('Mesaj çöp kutusuna taşınsın mı?');" class="ml-btn ml-icon ml-danger" title="Çöp kutusuna taşı" aria-label="Çöp kutusuna taşı"><i class="bi bi-trash3" aria-hidden="true"></i></button>
                     }
                 </form>
-            </details>
+            </article>
         }
-        <div class="d-flex align-items-center justify-content-between mt-3">
-            <span class="mf-meta">Sayfa @@page / @pages</span>
-            <div class="d-flex gap-2">
-                @if (page > 1)
-                { <a asp-action="@action" asp-route-page="@(page - 1)" class="btn btn-sm btn-outline-secondary">Önceki</a> }
-                @if (page < pages)
-                { <a asp-action="@action" asp-route-page="@(page + 1)" class="btn btn-sm btn-outline-secondary">Sonraki</a> }
-            </div>
         </div>
+        <footer class="ml-footer"><span>@first–@last / @total mesaj</span><nav class="ml-pager" aria-label="@title sayfaları">
+            @if (currentPage > 1) { <a asp-action="@action" asp-route-q="@search" asp-route-page="@(currentPage - 1)" class="ml-btn ml-icon" aria-label="Önceki sayfa" title="Önceki sayfa"><i class="bi bi-chevron-left" aria-hidden="true"></i></a> }
+            <span>Sayfa @(currentPage) / @pages</span>
+            @if (currentPage < pages) { <a asp-action="@action" asp-route-q="@search" asp-route-page="@(currentPage + 1)" class="ml-btn ml-icon" aria-label="Sonraki sayfa" title="Sonraki sayfa"><i class="bi bi-chevron-right" aria-hidden="true"></i></a> }
+        </nav></footer>
     </div>
 </section>

@@ -1,10 +1,13 @@
-﻿using MYAcademy_IdentityEmailProject.Enums;
+using MYAcademy_IdentityEmailProject.Enums;
 
 namespace MYAcademy_IdentityEmailProject.Entities
 {
     public class Message
     {
         public int Id { get; set; }
+        public Guid? SubmissionId { get; set; }
+        public List<MessageAttachment> Attachments { get; set; } = new();
+        public List<MessageRecipient> Recipients { get; set; } = new();
 
         public string Subject { get; set; } = string.Empty;
 

@@ -15,10 +15,11 @@
     {
         401 => "Bu sayfaya erişebilmek için hesabınıza giriş yapmalısınız.",
         403 => "Bu sayfaya erişmek için gerekli yetkiye sahip değilsiniz.",
-        404 => "Aradığınız sayfa kaldırılmış veya adresi değiştirilmiş olabilir.",
+        404 => "İstenen sayfa veya kaynak bulunamadı. Adresi kontrol ederek tekrar deneyebilirsiniz.",
         _ => "Lütfen daha sonra tekrar deneyiniz."
     };
 
+    ViewData["Title"] = title;
     var icon = Model switch
     {
         401 => "bi-person-lock",
@@ -76,7 +77,8 @@
 
 </head>
 
-<body>
+<body class="mailora-auth">
+    <partial name="_AuthAppearance" />
 
     <div class="auth-bg" aria-hidden="true">
         <span class="g1"></span>
@@ -149,6 +151,8 @@
 
     </main>
 
+    <script src="~/js/mailora-theme.js" asp-append-version="true"></script>
+    <script src="~/js/mailora-auth.js" asp-append-version="true"></script>
 </body>
 
 </html>

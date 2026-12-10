@@ -1,4 +1,5 @@
-﻿<head>
+<head>
+    <script src="~/js/mailora-theme-init.js" asp-append-version="true"></script>
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<title> Mailora Yönetim Paneli </title>
@@ -11,4 +12,18 @@
 	<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
 	@await Component.InvokeAsync("_MessageLayoutStyleComponentPartial")
+    <link rel="stylesheet" href="~/css/mailora-enhancements.css" asp-append-version="true" />
+    @if (ViewData["ActiveMenu"]?.ToString() == "dashboard")
+    {
+        <link rel="stylesheet" href="~/css/mailora-dashboard.css" asp-append-version="true" />
+    }
+    @if (ViewData["MailFolderStyles"] is true)
+    {
+        <link rel="stylesheet" href="~/css/mailora-message-list.css" asp-append-version="true" />
+    }
+    @if (ViewData["ComposeStyles"] is true)
+    {
+        <link rel="stylesheet" href="~/css/mailora-compose.css" asp-append-version="true" />
+    }
+    <link rel="stylesheet" href="~/css/mailora-notifications.css" asp-append-version="true" />
 </head>

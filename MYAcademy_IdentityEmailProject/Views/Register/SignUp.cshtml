@@ -9,7 +9,8 @@
 
 @await Component.InvokeAsync("_RegisterHeaderComponentPartial")
 
-<body>
+<body class="mailora-auth">
+    <partial name="_AuthAppearance" />
 
     <div class="auth-bg" aria-hidden="true">
         <span class="g1"></span>
@@ -38,5 +39,7 @@
     @await Component.InvokeAsync(
         "_RegisterScriptComponentPartial")
 
+    <script src="~/js/mailora-theme.js" asp-append-version="true"></script>
+    <script src="~/js/mailora-auth.js" asp-append-version="true"></script>
 </body>
 </html>

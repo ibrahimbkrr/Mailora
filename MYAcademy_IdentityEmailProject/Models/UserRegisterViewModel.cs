@@ -53,7 +53,7 @@ namespace MYAcademy_IdentityEmailProject.Models
 
 
         [Range(typeof(bool), "true", "true",
-            ErrorMessage = "Devam etmek için kullanıcı sözleşmesini kabul etmelisiniz.")]
+            ErrorMessage = "Devam etmek için gizlilik ve kullanım bilgilerini kabul etmelisiniz.")]
         public bool AcceptTerms { get; set; }
     }
 }

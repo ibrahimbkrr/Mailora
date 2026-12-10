@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -11,14 +11,13 @@ using MYAcademy_IdentityEmailProject.Enums;
 using MYAcademy_IdentityEmailProject.Models;
 using System.Globalization;
 using System.Net;
-using System.Net.Mail;
 using System.Text.RegularExpressions;
 
 namespace MYAcademy_IdentityEmailProject.Controllers
 {
     [Authorize]
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-    public class MessageController : Controller
+    public partial class MessageController : Controller
     {
         private readonly EmailContext _emailContext;
         private readonly UserManager<AppUser> _userManager;
@@ -27,12 +26,13 @@ namespace MYAcademy_IdentityEmailProject.Controllers
         private readonly ILogger<MessageController> _logger;
 
         public MessageController(UserManager<AppUser> userManager, EmailContext emailContext,
-            IEmailService emailService, ILogger<MessageController> logger)
+            IEmailService emailService, ILogger<MessageController> logger, AttachmentService attachments, RecipientService recipients, MessageDeliveryService delivery, NotificationService notifications)
         {
             _userManager = userManager;
             _emailContext = emailContext;
             _emailService = emailService;
             _logger = logger;
+            _attachments = attachments; _recipients = recipients; _delivery = delivery; _notifications = notifications;
         }
 
         [HttpGet]
@@ -50,9 +50,9 @@ namespace MYAcademy_IdentityEmailProject.Controllers
 
             // Sadece oturum açan alıcının silinmemiş, gönderilmiş mesajları.
             var inbox = _emailContext.Set<MessageUserState>().AsNoTracking()
-                .Where(s => s.UserId == user.Id && s.Message.ReceiverId == user.Id
+                .Where(s => s.UserId == user.Id && (s.Message.ReceiverId == user.Id || s.Message.Recipients.Any(r => r.UserId == user.Id && r.DeliveryStatus == DeliveryStatus.Delivered))
                     && s.Message.Status == MessageStatus.Sent
-                    && !s.IsDeleted && !s.IsPermanentlyDeleted);
+                    && !s.IsArchived && !s.IsDeleted && !s.IsPermanentlyDeleted);
 
             var totalInboxCount = await inbox.CountAsync();
             var unreadCount = await inbox.CountAsync(s => !s.IsRead);
@@ -66,7 +66,10 @@ namespace MYAcademy_IdentityEmailProject.Controllers
             var query = inbox;
             if (filter == "unread") query = query.Where(s => !s.IsRead);
             if (filter == "starred") query = query.Where(s => s.IsFavorite);
-            if (categoryId.HasValue)
+            // Zero is an Inbox filter sentinel only; message CategoryId remains null.
+            if (categoryId == 0)
+                query = query.Where(s => s.Message.CategoryId == null);
+            else if (categoryId.HasValue)
                 query = query.Where(s => s.Message.CategoryId == categoryId.Value);
             if (!string.IsNullOrWhiteSpace(q))
                 query = query.Where(s => s.Message.SenderEmail.Contains(q)
@@ -156,7 +159,7 @@ namespace MYAcademy_IdentityEmailProject.Controllers
                 ReceiverEmail = forward ? "" : original.SenderEmail,
                 Subject = ResponseSubject(original.Subject, forward),
                 MessageBody = "",
-                CategoryId = original.CategoryId ?? 0
+                CategoryId = original.CategoryId
             }, user, replyId: forward ? null : id, forwardId: forward ? id : null);
         }
 
@@ -191,6 +194,14 @@ namespace MYAcademy_IdentityEmailProject.Controllers
                 var source = await ResponseSourceAsync(user.Id, sourceId.Value, forwardId.HasValue);
                 if (source != null) ViewBag.QuotedPreview = BuildQuote(source, forwardId.HasValue);
             }
+            var attachmentSourceId = draftId ?? forwardId;
+            if (attachmentSourceId.HasValue)
+                model.ExistingAttachments = await _emailContext.MessageAttachments.AsNoTracking()
+                    .Where(a => a.MessageId == attachmentSourceId.Value &&
+                        (a.Message.Status == MessageStatus.Draft && a.Message.SenderId == user.Id ||
+                         a.Message.Status == MessageStatus.Sent && a.Message.UserStates.Any(s => s.UserId == user.Id && !s.IsDeleted && !s.IsPermanentlyDeleted)))
+                    .Select(a => new AttachmentViewModel { Id = a.Id, FileName = a.FileName, Size = a.Size }).ToListAsync();
+            foreach (var file in model.ExistingAttachments) file.IsRemoved = model.RemoveAttachmentIds.Contains(file.Id);
             ViewBag.ReplyId = replyId;
             ViewBag.ForwardId = forwardId;
             model.Categories = await _emailContext.Categories.AsNoTracking()
@@ -203,150 +214,44 @@ namespace MYAcademy_IdentityEmailProject.Controllers
             return View("CreateMessage", model);
         }
 
-        [HttpPost]
-        [ValidateAntiForgeryToken]
+        [HttpPost, ValidateAntiForgeryToken]
         [EnableRateLimiting("SendMessagePolicy")]
-        public async Task<IActionResult> CreateMessage(
-            [Bind("ReceiverEmail,Subject,MessageBody,CategoryId")] CreateMessageViewModel model, int? draftId = null, int? replyId = null, int? forwardId = null)
-        {
-            var user = await _userManager.GetUserAsync(User);
-            if (user == null) return Challenge();
-            if (!user.EmailConfirmed || string.IsNullOrWhiteSpace(user.Email)) return Forbid();
-
-            if (draftId.HasValue)
-            {
-                var existing = await DraftQuery(user.Id).AsNoTracking().SingleOrDefaultAsync(m => m.Id == draftId.Value);
-                if (existing == null) return NotFound();
-                replyId = existing.ReplyToMessageId;
-                forwardId = existing.ForwardedMessageId;
-            }
-            if (replyId.HasValue && forwardId.HasValue) return BadRequest();
-            var sourceId = replyId ?? forwardId;
-            var original = sourceId.HasValue
-                ? await ResponseSourceAsync(user.Id, sourceId.Value, forwardId.HasValue) : null;
-            if (sourceId.HasValue && original == null) return NotFound();
-
-            model.ReceiverEmail = model.ReceiverEmail?.Trim() ?? "";
-            if (replyId.HasValue && !string.Equals(model.ReceiverEmail, original!.SenderEmail, StringComparison.OrdinalIgnoreCase))
-                ModelState.AddModelError(nameof(model.ReceiverEmail), "Yanıt yalnızca orijinal göndericiye gönderilebilir.");
-            model.Subject = model.Subject?.Trim() ?? "";
-            model.MessageBody = model.MessageBody?.Trim() ?? "";
-            if (!MailAddress.TryCreate(model.ReceiverEmail, out var address)
-                || !string.Equals(address.Address, model.ReceiverEmail, StringComparison.OrdinalIgnoreCase)
-                || model.ReceiverEmail.Any(char.IsControl))
-                ModelState.AddModelError(nameof(model.ReceiverEmail), "Geçerli bir alıcı adresi giriniz.");
-            if (string.IsNullOrWhiteSpace(model.Subject) || model.Subject.Any(char.IsControl))
-                ModelState.AddModelError(nameof(model.Subject), "Geçerli bir konu giriniz.");
-            if (string.IsNullOrWhiteSpace(model.MessageBody) && !forwardId.HasValue)
-                ModelState.AddModelError(nameof(model.MessageBody), "Mesaj içeriği boş olamaz.");
-            // Forwarding without a note is valid; the server builds the actual content.
-            if (forwardId.HasValue && string.IsNullOrWhiteSpace(model.MessageBody))
-                ModelState.Remove(nameof(model.MessageBody));
-            if (!await _emailContext.Categories.AnyAsync(c => c.CategoryId == model.CategoryId))
-                ModelState.AddModelError(nameof(model.CategoryId), "Geçerli bir kategori seçiniz.");
-            if (!ModelState.IsValid) return await ComposeViewAsync(model, user, draftId, replyId, forwardId);
-
-            var receiver = await _userManager.FindByEmailAsync(model.ReceiverEmail);
-            if (receiver != null && !receiver.EmailConfirmed)
-            {
-                ModelState.AddModelError(nameof(model.ReceiverEmail), "Bu alıcıya şu anda mesaj gönderilemiyor.");
-                return await ComposeViewAsync(model, user, draftId, replyId, forwardId);
-            }
-
-            // Dahili mesajlar SQL Server'a, harici mesajlar SMTP'ye gönderilir.
-            bool external = receiver == null;
-            // Lock the draft row until the send transaction finishes. A second request
-            // cannot send the same draft after its status changes to Sent.
-            await using var transaction = draftId.HasValue
-                ? await _emailContext.Database.BeginTransactionAsync()
-                : null;
-            Message message;
-            if (draftId.HasValue)
-            {
-                var locked = await DraftQuery(user.Id).Where(m => m.Id == draftId.Value)
-                    .ExecuteUpdateAsync(setters => setters.SetProperty(m => m.UpdatedDate, (DateTime?)DateTime.UtcNow));
-                if (locked != 1) return NotFound();
-                message = await DraftQuery(user.Id).SingleAsync(m => m.Id == draftId.Value);
-            }
-            else
-            {
-                message = new Message { CreatedDate = DateTime.UtcNow };
-            }
-            message.ReplyToMessageId = replyId;
-            message.ForwardedMessageId = forwardId;
-            message.SenderId = user.Id;
-            message.SenderEmail = user.Email;
-            message.ReceiverId = receiver?.Id;
-            message.ReceiverEmail = receiver?.Email ?? model.ReceiverEmail;
-            message.Subject = model.Subject;
-            message.MessageBody = forwardId.HasValue
-                ? model.MessageBody + "\n\n" + BuildQuote(original!, true)
-                : model.MessageBody;
-            message.CategoryId = model.CategoryId;
-            message.Status = MessageStatus.Sent;
-            message.SentDate = DateTime.UtcNow;
-            message.UpdatedDate = DateTime.UtcNow;
-            message.UserStates.Add(new MessageUserState { UserId = user.Id, IsRead = true });
-            if (receiver != null && receiver.Id != user.Id)
-                message.UserStates.Add(new MessageUserState { UserId = receiver.Id, IsRead = false });
-
-            if (external)
-            {
-                try
-                {
-                    // SMTP From adresi servis hesabıdır; gerçek Mailora göndereni metinde belirtilir.
-                    await _emailService.SendEmailAsync(message.ReceiverEmail, message.Subject,
-                        $"Mailora göndereni: {user.Email}\n\n{message.MessageBody}" +
-                        (replyId.HasValue ? "\n\n" + BuildQuote(original!, false) : ""));
-                    message.SentDate = DateTime.UtcNow;
-                }
-                catch (Exception)
-                {
-                    if (transaction != null) await transaction.RollbackAsync();
-                    _logger.LogWarning("SMTP gönderimi doğrulanamadı. UserId: {UserId}", user.Id);
-                    ModelState.AddModelError("", "Harici gönderim doğrulanamadı. Tekrar göndermeden önce alıcıyı kontrol ediniz.");
-                    return await ComposeViewAsync(model, user, draftId, replyId, forwardId);
-                }
-            }
-
-            try
-            {
-                if (!draftId.HasValue) _emailContext.Messages.Add(message);
-                await _emailContext.SaveChangesAsync();
-                if (transaction != null) await transaction.CommitAsync();
-            }
-            catch (DbUpdateException)
-            {
-                if (transaction != null) await transaction.RollbackAsync();
-                _logger.LogError("Mesaj kaydı başarısız. UserId: {UserId}, External: {External}", user.Id, external);
-                if (external)
-                {
-                    TempData["MessageWarning"] = "SMTP gönderimi kabul edildi ancak Gönderilenler kaydı oluşturulamadı. Mesajı tekrar göndermeyiniz.";
-                    return RedirectToAction(nameof(Sendbox));
-                }
-                ModelState.AddModelError("", "Mesaj kaydedilemedi. Lütfen tekrar deneyiniz.");
-                return await ComposeViewAsync(model, user, draftId, replyId, forwardId);
-            }
-            TempData["MessageSuccess"] = external
-                ? "E-posta SMTP sunucusu tarafından kabul edildi."
-                : "Mesajınız başarıyla gönderildi.";
-            return replyId.HasValue
-                ? RedirectToAction(nameof(Detail), new { id = message.Id })
-                : RedirectToAction(nameof(Sendbox));
-        }
+        [RequestSizeLimit(17 * 1024 * 1024)]
+        [RequestFormLimits(MultipartBodyLengthLimit = 17 * 1024 * 1024)]
+        public Task<IActionResult> CreateMessage(
+            [Bind("ReceiverEmail,Cc,Bcc,Subject,MessageBody,CategoryId,Files,RemoveAttachmentIds,SubmissionId")] CreateMessageViewModel model,
+            int? draftId = null, int? replyId = null, int? forwardId = null)
+            => PersistMessageAsync(model, false, draftId, replyId, forwardId);
 
         [HttpGet]
-        public async Task<IActionResult> Sendbox()
+        public async Task<IActionResult> Sendbox(string? q, int page = 1)
         {
             var user = await _userManager.GetUserAsync(User);
             if (user == null) return Challenge();
-            var values = await _emailContext.Messages.AsNoTracking()
+            q = q?.Trim();
+            if (q?.Length > 200) q = q[..200];
+            var query = _emailContext.Messages.AsNoTracking()
                 .Where(m => m.SenderId == user.Id && m.Status == MessageStatus.Sent
-                    && m.UserStates.Any(s => s.UserId == user.Id && !s.IsDeleted && !s.IsPermanentlyDeleted))
+                    && m.UserStates.Any(s => s.UserId == user.Id && !s.IsDeleted && !s.IsPermanentlyDeleted));
+            if (!string.IsNullOrWhiteSpace(q))
+                query = query.Where(m => m.Subject.Contains(q) || m.MessageBody.Contains(q) ||
+                    m.ReceiverEmail.Contains(q) || m.Recipients.Any(r => r.Email.Contains(q)));
+            const int pageSize = 20;
+            var total = await query.CountAsync();
+            var pages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
+            page = Math.Clamp(page, 1, pages);
+            ViewBag.Total = total;
+            ViewBag.Page = page;
+            ViewBag.Pages = pages;
+            ViewBag.Search = q;
+            ViewBag.PageSize = pageSize;
+            var values = await query
                 .Include(m => m.UserStates.Where(s => s.UserId == user.Id))
                 .Include(m => m.Category)
                 .Include(m => m.Receiver)
-                .OrderByDescending(m => m.SentDate).ThenByDescending(m => m.Id).ToListAsync();
+                .Include(m => m.Recipients)
+                .OrderByDescending(m => m.SentDate).ThenByDescending(m => m.Id)
+                .Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
             // Eski Sendbox View modeliyle uyumluluk; bu değerler DB'ye yazılmaz.
             foreach (var message in values)
             {
@@ -360,7 +265,7 @@ namespace MYAcademy_IdentityEmailProject.Controllers
         private IQueryable<MessageUserState> ActiveInbox(string userId)
         {
             return _emailContext.Set<MessageUserState>().Where(s =>
-                s.UserId == userId && s.Message.ReceiverId == userId &&
+                s.UserId == userId && (s.Message.ReceiverId == userId || s.Message.Recipients.Any(r => r.UserId == userId && r.DeliveryStatus == DeliveryStatus.Delivered)) &&
                 s.Message.Status == MessageStatus.Sent &&
                 !s.IsDeleted && !s.IsPermanentlyDeleted);
         }
@@ -405,13 +310,15 @@ namespace MYAcademy_IdentityEmailProject.Controllers
             }
             var threadIds = ids.ToArray();
             var rows = await visible.AsNoTracking().Where(s => threadIds.Contains(s.MessageId))
+                .Include(s => s.Message).ThenInclude(m => m.Attachments)
+                .Include(s => s.Message).ThenInclude(m => m.Recipients.Where(r => r.Kind != RecipientKind.Bcc || r.Message.SenderId == user.Id))
                 .Include(s => s.Message).ThenInclude(m => m.Sender)
                 .Include(s => s.Message).ThenInclude(m => m.Category)
                 .OrderBy(s => s.Message.SentDate).ThenBy(s => s.MessageId).ToListAsync();
             var selectedRow = rows.SingleOrDefault(s => s.MessageId == id);
             if (selectedRow == null) return NotFound();
             // Only the explicitly opened incoming message is marked as read.
-            if (selectedRow.Message.ReceiverId == user.Id && !selected.IsRead)
+            if ((selectedRow.Message.SenderId != user.Id || selectedRow.Message.ReceiverId == user.Id || selectedRow.Message.Recipients.Any(r => r.UserId == user.Id)) && !selected.IsRead)
             {
                 selected.IsRead = true;
                 await _emailContext.SaveChangesAsync();
@@ -436,10 +343,17 @@ namespace MYAcademy_IdentityEmailProject.Controllers
                     SentDate = s.Message.SentDate,
                     CategoryId = s.Message.CategoryId,
                     CategoryName = s.Message.Category?.CategoryName,
-                    IsIncoming = s.Message.ReceiverId == user.Id,
+                    IsIncoming = s.Message.SenderId != user.Id || s.Message.ReceiverId == user.Id || s.Message.Recipients.Any(r => r.UserId == user.Id),
                     IsOwn = s.Message.SenderId == user.Id,
                     IsFavorite = s.IsFavorite,
                     IsRead = s.IsRead,
+                    IsArchived = s.IsArchived,
+                    Attachments = s.Message.Attachments.Select(a => new AttachmentViewModel { Id = a.Id, FileName = a.FileName, Size = a.Size }).ToList(),
+                    Recipients = s.Message.Recipients.Select(r => new RecipientViewModel {
+                        Email = r.Email, Kind = r.Kind.ToString(),
+                        Status = s.Message.SenderId == user.Id ? (r.DeliveryStatus == DeliveryStatus.Delivered ? (r.UserId == null ? "SMTP kabul edildi" : "Dahili teslim edildi") :
+                            r.DeliveryStatus == DeliveryStatus.Failed ? "Başarısız" : r.DeliveryStatus == DeliveryStatus.Pending ? "Beklemede" : "Doğrulanamadı") : null
+                    }).ToList(),
                     ReplySubject = ResponseSubject(s.Message.Subject, false),
                     Body = s.Message.MessageBody
                 }).ToList()
@@ -479,14 +393,15 @@ namespace MYAcademy_IdentityEmailProject.Controllers
             if (!ModelState.IsValid || ids == null || ids.Length == 0 || ids.Length > 100 || ids.Any(id => id <= 0))
                 return BadRequest();
             var distinctIds = ids.Distinct().ToArray();
-            var source = operation == "delete" ? ActiveMessages(user.Id) : ActiveInbox(user.Id);
+            var source = operation is "delete" or "archive" ? ActiveMessages(user.Id) : ActiveInbox(user.Id);
             var states = await source
                 .Where(s => distinctIds.Contains(s.MessageId)).ToListAsync();
             // Geçersiz veya başka kullanıcıya ait ID varsa hiçbir kayıt değiştirilmez.
             if (states.Count != distinctIds.Length) return NotFound();
             foreach (var state in states)
             {
-                if (operation == "read") state.IsRead = true;
+                if (operation == "archive") state.IsArchived = true;
+                else if (operation == "read") state.IsRead = true;
                 else if (operation == "unread") state.IsRead = false;
                 else if (operation == "delete")
                 {
@@ -503,7 +418,7 @@ namespace MYAcademy_IdentityEmailProject.Controllers
         {
             return _emailContext.Set<MessageUserState>().Where(s =>
                 s.UserId == userId &&
-                (s.Message.SenderId == userId || s.Message.ReceiverId == userId) &&
+                (s.Message.SenderId == userId || (s.Message.ReceiverId == userId || s.Message.Recipients.Any(r => r.UserId == userId && r.DeliveryStatus == DeliveryStatus.Delivered))) &&
                 s.Message.Status == MessageStatus.Sent && !s.IsPermanentlyDeleted);
         }
 
@@ -543,12 +458,12 @@ namespace MYAcademy_IdentityEmailProject.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> FolderAction(int id, string operation, string? from)
+        public async Task<IActionResult> FolderAction(int id, string operation, string? from, int page = 1, string? q = null)
         {
             var user = await _userManager.GetUserAsync(User);
             if (user == null) return Challenge();
             if (!ModelState.IsValid || id <= 0 || operation is not
-                ("star" or "unstar" or "delete" or "restore" or "permanent")) return BadRequest();
+                ("star" or "unstar" or "delete" or "restore" or "permanent" or "archive" or "unarchive")) return BadRequest();
             var query = operation is "restore" or "permanent"
                 ? OwnedMessages(user.Id).Where(s => s.IsDeleted)
                 : ActiveMessages(user.Id);
@@ -556,6 +471,8 @@ namespace MYAcademy_IdentityEmailProject.Controllers
             if (state == null) return NotFound();
             switch (operation)
             {
+                case "archive": state.IsArchived = true; break;
+                case "unarchive": state.IsArchived = false; break;
                 case "star": state.IsFavorite = true; break;
                 case "unstar": state.IsFavorite = false; break;
                 case "delete":
@@ -573,8 +490,10 @@ namespace MYAcademy_IdentityEmailProject.Controllers
             }
             await _emailContext.SaveChangesAsync();
             TempData["MessageSuccess"] = "Mesaj işlemi başarıyla tamamlandı.";
+            if (from == "sendbox" && operation is ("star" or "unstar" or "delete"))
+                return RedirectToAction(nameof(Sendbox), new { page = Math.Max(1, page), q = q?.Trim() is string search ? search[..Math.Min(search.Length, 200)] : null });
             return RedirectToAction(operation is "restore" or "permanent" ? nameof(Trash)
-                : from == "sendbox" ? nameof(Sendbox) : nameof(Starred));
+                : from == "archive" || operation is "archive" or "unarchive" ? nameof(Archive) : from == "sendbox" ? nameof(Sendbox) : nameof(Starred));
         }
 
         // Drafts are private to the sender; no recipient state exists until sending.
@@ -602,88 +521,31 @@ namespace MYAcademy_IdentityEmailProject.Controllers
         {
             var user = await _userManager.GetUserAsync(User);
             if (user == null) return Challenge();
-            var draft = await DraftQuery(user.Id).AsNoTracking().SingleOrDefaultAsync(m => m.Id == id);
+            var draft = await DraftQuery(user.Id).AsNoTracking().Include(m => m.Recipients).SingleOrDefaultAsync(m => m.Id == id);
             if (draft == null) return NotFound();
             return await ComposeViewAsync(new CreateMessageViewModel
             {
-                ReceiverEmail = draft.ReceiverEmail,
+                ReceiverEmail = draft.Recipients.Count == 0 ? draft.ReceiverEmail : string.Join(", ", draft.Recipients.Where(r => r.Kind == RecipientKind.To).Select(r => r.Email)),
+                Cc = string.Join(", ", draft.Recipients.Where(r => r.Kind == RecipientKind.Cc).Select(r => r.Email)),
+                Bcc = string.Join(", ", draft.Recipients.Where(r => r.Kind == RecipientKind.Bcc).Select(r => r.Email)),
                 Subject = draft.Subject,
                 MessageBody = draft.MessageBody,
-                CategoryId = draft.CategoryId ?? 0
+                CategoryId = draft.CategoryId
             }, user, draft.Id, draft.ReplyToMessageId, draft.ForwardedMessageId);
         }
 
-        [HttpPost]
-        [ValidateAntiForgeryToken]
+        [HttpPost, ValidateAntiForgeryToken]
         [EnableRateLimiting("SendMessagePolicy")]
-        public async Task<IActionResult> SaveDraft(
-            [Bind("ReceiverEmail,Subject,MessageBody,CategoryId")] DraftMessageViewModel model, int? draftId = null, int? replyId = null, int? forwardId = null)
-        {
-            var user = await _userManager.GetUserAsync(User);
-            if (user == null) return Challenge();
-            if (!user.EmailConfirmed || string.IsNullOrWhiteSpace(user.Email)) return Forbid();
-            if (draftId.HasValue)
-            {
-                var existing = await DraftQuery(user.Id).AsNoTracking().SingleOrDefaultAsync(m => m.Id == draftId.Value);
-                if (existing == null) return NotFound();
-                replyId = existing.ReplyToMessageId;
-                forwardId = existing.ForwardedMessageId;
-            }
-            if (replyId.HasValue && forwardId.HasValue) return BadRequest();
-            var sourceId = replyId ?? forwardId;
-            var original = sourceId.HasValue
-                ? await ResponseSourceAsync(user.Id, sourceId.Value, forwardId.HasValue) : null;
-            if (sourceId.HasValue && original == null) return NotFound();
-            var to = model.ReceiverEmail?.Trim() ?? "";
-            if (replyId.HasValue) to = original!.SenderEmail;
-            var subject = model.Subject?.Trim() ?? "";
-            var body = model.MessageBody ?? "";
-            int? categoryId = model.CategoryId == 0 ? null : model.CategoryId;
-            if (categoryId.HasValue && !await _emailContext.Categories.AnyAsync(c => c.CategoryId == categoryId.Value))
-                ModelState.AddModelError(nameof(model.CategoryId), "Geçerli bir kategori seçiniz.");
-            if (to.Any(char.IsControl)) ModelState.AddModelError(nameof(model.ReceiverEmail), "Alıcı adresi geçersiz.");
-            if (subject.Any(char.IsControl)) ModelState.AddModelError(nameof(model.Subject), "Konu geçersiz.");
-            if (!ModelState.IsValid)
-                return await ComposeViewAsync(new CreateMessageViewModel
-                {
-                    ReceiverEmail = to,
-                    Subject = subject,
-                    MessageBody = body,
-                    CategoryId = categoryId ?? 0
-                }, user, draftId, replyId, forwardId);
-            if (draftId.HasValue)
-            {
-                // Atomic predicate prevents a late save from overwriting an already sent message.
-                int changed = await DraftQuery(user.Id).Where(m => m.Id == draftId.Value)
-                    .ExecuteUpdateAsync(setters => setters.SetProperty(m => m.ReceiverEmail, to)
-                        .SetProperty(m => m.Subject, subject).SetProperty(m => m.MessageBody, body)
-                        .SetProperty(m => m.CategoryId, categoryId)
-                        .SetProperty(m => m.UpdatedDate, (DateTime?)DateTime.UtcNow));
-                if (changed != 1) return NotFound();
-            }
-            else
-            {
-                var draft = new Message
-                {
-                    SenderId = user.Id,
-                    SenderEmail = user.Email,
-                    ReceiverEmail = to,
-                    Subject = subject,
-                    MessageBody = body,
-                    CategoryId = categoryId,
-                    Status = MessageStatus.Draft,
-                    SentDate = null,
-                    ReplyToMessageId = replyId,
-                    ForwardedMessageId = forwardId,
-                    CreatedDate = DateTime.UtcNow,
-                    UpdatedDate = DateTime.UtcNow
-                };
-                _emailContext.Messages.Add(draft);
-                await _emailContext.SaveChangesAsync();
-            }
-            TempData["MessageSuccess"] = "Taslak başarıyla kaydedildi.";
-            return RedirectToAction(nameof(Drafts));
-        }
+        [RequestSizeLimit(17 * 1024 * 1024)]
+        [RequestFormLimits(MultipartBodyLengthLimit = 17 * 1024 * 1024)]
+        public Task<IActionResult> SaveDraft(
+            [Bind("ReceiverEmail,Cc,Bcc,Subject,MessageBody,CategoryId,Files,RemoveAttachmentIds,SubmissionId")] DraftMessageViewModel model,
+            int? draftId = null, int? replyId = null, int? forwardId = null)
+            => PersistMessageAsync(new CreateMessageViewModel {
+                ReceiverEmail = model.ReceiverEmail ?? "", Cc = model.Cc, Bcc = model.Bcc,
+                Subject = model.Subject ?? "", MessageBody = model.MessageBody ?? "", CategoryId = model.CategoryId,
+                Files = model.Files, RemoveAttachmentIds = model.RemoveAttachmentIds, SubmissionId = model.SubmissionId
+            }, true, draftId, replyId, forwardId);
 
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -693,8 +555,11 @@ namespace MYAcademy_IdentityEmailProject.Controllers
             if (user == null) return Challenge();
             if (!ModelState.IsValid || id <= 0) return BadRequest();
             // Unsent drafts have no recipient copy. Explicitly discard the private draft.
+            var files = await _emailContext.MessageAttachments.AsNoTracking()
+                .Where(a => a.MessageId == id && a.Message.SenderId == user.Id && a.Message.Status == MessageStatus.Draft).ToListAsync();
             var count = await DraftQuery(user.Id).Where(m => m.Id == id).ExecuteDeleteAsync();
             if (count != 1) return NotFound();
+            _attachments.Delete(files);
             TempData["MessageSuccess"] = "Taslak silindi.";
             return RedirectToAction(nameof(Drafts));
         }

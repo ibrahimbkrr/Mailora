@@ -2,9 +2,9 @@
 @using System.Globalization
 @{
     var selected = Model.Messages.Single(m => m.Id == Model.SelectedId);
-    var back = selected.IsIncoming ? "Inbox" : "Sendbox";
+    var back = selected.IsArchived ? "Archive" : selected.IsIncoming ? "Inbox" : "Sendbox";
     ViewData["Title"] = "Konuşma";
-    ViewData["ActiveMenu"] = selected.IsIncoming ? "inbox" : "sent";
+    ViewData["ActiveMenu"] = selected.IsArchived ? "archive" : selected.IsIncoming ? "inbox" : "sent";
     Layout = "~/Views/MessageLayout/Index.cshtml";
     var tr = CultureInfo.GetCultureInfo("tr-TR");
 }
@@ -14,7 +14,7 @@
         overflow: auto;
         width: 100%;
         min-width: 0;
-        color: #303348;
+        color: var(--tone-303348-text);
     }
 
     .thread-shell {
@@ -23,8 +23,8 @@
     }
 
     .thread-toolbar, .thread-title, .thread-message {
-        background: white;
-        border: 1px solid #E7E5EF;
+        background: var(--card);
+        border: 1px solid var(--tone-e7e5ef);
         border-radius: 14px;
     }
 
@@ -51,7 +51,7 @@
         }
 
     .thread-meta {
-        color: #85899B;
+        color: var(--tone-85899b-text);
         font-size: 12px;
         overflow-wrap: anywhere;
     }
@@ -59,8 +59,8 @@
     .thread-chip {
         display: inline-flex;
         border-radius: 6px;
-        background: #F1EEFC;
-        color: #7467C7;
+        background: var(--tone-f1eefc);
+        color: var(--tone-7467c7-text);
         padding: 4px 9px;
         font-size: 12px;
         margin-right: 8px;
@@ -72,11 +72,11 @@
     }
 
         .thread-message.own {
-            border-left: 3px solid #5CC09A;
+            border-left: 3px solid var(--tone-5cc09a);
         }
 
         .thread-message.selected {
-            border-color: #BEB4ED;
+            border-color: var(--tone-beb4ed);
         }
 
         .thread-message summary {
@@ -98,8 +98,8 @@
         width: 44px;
         height: 44px;
         flex: 0 0 44px;
-        background: #F1EEFC;
-        color: #7467C7;
+        background: var(--tone-f1eefc);
+        color: var(--tone-7467c7-text);
         border-radius: 50%;
         font-weight: 700;
         overflow: hidden;
@@ -112,8 +112,8 @@
         }
 
     .own .thread-avatar {
-        background: #E6F6EE;
-        color: #29966F;
+        background: var(--tone-e6f6ee);
+        color: var(--tone-29966f-text);
     }
 
     .thread-who {
@@ -149,14 +149,14 @@
     }
 
     .thread-quote {
-        background: #F8F7FC;
-        border-left: 3px solid #8B7FD6;
+        background: var(--tone-f8f7fc);
+        border-left: 3px solid var(--tone-8b7fd6);
         border-radius: 8px;
         margin: 12px 0;
     }
 
         .thread-quote summary {
-            color: #7467C7;
+            color: var(--tone-7467c7-text);
             font-size: 13px;
             padding: 12px;
         }
@@ -168,7 +168,7 @@
             line-height: 1.7;
             padding: 0 14px 14px;
             margin: 0;
-            color: #45485E;
+            color: var(--tone-45485e-text);
         }
 
     .thread-actions {
@@ -176,7 +176,7 @@
         gap: 8px;
         flex-wrap: wrap;
         align-items: center;
-        border-top: 1px solid #E7E5EF;
+        border-top: 1px solid var(--tone-e7e5ef);
         padding-top: 14px;
     }
 
@@ -185,10 +185,10 @@
         align-items: center;
         gap: 7px;
         padding: 8px 12px;
-        border: 1px solid #E7E5EF;
+        border: 1px solid var(--tone-e7e5ef);
         border-radius: 8px;
-        background: #fff;
-        color: #45485E;
+        background: var(--tone-ffffff);
+        color: var(--tone-45485e-text);
         font: inherit;
         font-size: 13px;
         text-decoration: none;
@@ -196,18 +196,18 @@
     }
 
         .thread-btn:hover {
-            background: #F1EEFC;
-            color: #7467C7;
+            background: var(--tone-f1eefc);
+            color: var(--tone-7467c7-text);
         }
 
         .thread-btn.primary {
-            background: #8B7FD6;
+            background: var(--tone-8b7fd6);
             color: white;
-            border-color: #8B7FD6;
+            border-color: var(--tone-8b7fd6);
         }
 
         .thread-btn.favorite {
-            color: #B98927;
+            color: var(--tone-b98927-text);
         }
 
         .thread-btn:disabled {
@@ -217,20 +217,20 @@
 
     .thread-reply {
         margin-top: 14px;
-        border: 1px solid #DAD4F2;
+        border: 1px solid var(--tone-dad4f2);
         border-radius: 12px;
         padding: 15px;
-        background: #FCFBFF;
+        background: var(--tone-fcfbff);
     }
 
         .thread-reply textarea, .thread-reply select {
             display: block;
             width: 100%;
-            background: #fff;
-            border: 1px solid #E7E5EF;
+            background: var(--tone-ffffff);
+            border: 1px solid var(--tone-e7e5ef);
             border-radius: 8px;
             padding: 10px;
-            color: #303348;
+            color: var(--tone-303348-text);
             font: inherit;
             margin: 8px 0;
         }
@@ -245,8 +245,8 @@
         }
 
     .thread-error {
-        color: #C2476B;
-        background: #FDECF1;
+        color: var(--tone-c2476b-text);
+        background: var(--tone-fdecf1);
         padding: 12px;
         border-radius: 8px;
         margin-bottom: 12px;
@@ -274,8 +274,12 @@
     @Html.AntiForgeryToken()
     <div class="thread-shell">
         <div class="thread-toolbar">
-            <a asp-controller="Message" asp-action="@back" class="thread-btn"><i class="bi bi-arrow-left"></i> @(selected.IsIncoming ? "Gelen Kutusu" : "Gönderilenler")</a>
+            <a asp-controller="Message" asp-action="@back" class="thread-btn"><i class="bi bi-arrow-left"></i> @(selected.IsArchived ? "Arşiv" : selected.IsIncoming ? "Gelen Kutusu" : "Gönderilenler")</a>
             <div class="d-flex gap-2 flex-wrap">
+                <form asp-action="FolderAction" method="post" asp-antiforgery="true">
+                    <input type="hidden" name="id" value="@selected.Id" />
+                    <button class="thread-btn" name="operation" value="@(selected.IsArchived ? "unarchive" : "archive")"><i class="bi bi-archive"></i> @(selected.IsArchived ? "Arşivden çıkar" : "Arşivle")</button>
+                </form>
                 <button type="button" class="thread-btn" id="expandThread"><i class="bi bi-arrows-expand"></i> Tümünü aç</button>
                 <button type="button" class="thread-btn @(selected.IsFavorite ? "favorite" : "")" id="favoriteBtn" data-starred="@(selected.IsFavorite ? "true" : "false")" aria-label="Seçili mesajı yıldızla" aria-pressed="@(selected.IsFavorite ? "true" : "false")"><i class="bi @(selected.IsFavorite ? "bi-star-fill" : "bi-star")"></i></button>
                 @if (selected.IsIncoming)
@@ -289,12 +293,13 @@
         {
             <div class="alert alert-success" role="status">@success</div>
         }
+        @if (TempData["MessageWarning"] is string warning) { <div class="alert alert-warning" role="alert">@warning</div> }
         <div class="thread-error" id="threadError" role="alert" hidden></div>
         <div class="thread-title">
             <h1>@selected.Subject</h1>
             @if (!string.IsNullOrWhiteSpace(selected.CategoryName))
             {
-                <span class="thread-chip"><i class="bi bi-tag me-1"></i>@selected.CategoryName</span>
+                <span class="mailora-category ml-category-@((selected.CategoryId ?? 0) % 8)" title="@selected.CategoryName"><span class="category-text">@selected.CategoryName</span></span>
             }
             <span class="thread-meta">@Model.Messages.Count görünür mesaj · Konuşma geçmişi</span>
             @if (Model.IsLimited)
@@ -344,6 +349,19 @@
                 </summary>
                 <div class="thread-content">
                     <div class="thread-meta">Kimden: @m.SenderEmail · Konu: @m.Subject</div>
+                    @foreach (var recipient in m.Recipients)
+                    {
+                        <div class="thread-meta">@recipient.Kind: @recipient.Email @if (recipient.Status != null) { <span>· @recipient.Status</span> }</div>
+                    }
+                    <div class="attachment-cards">
+                    @foreach (var file in m.Attachments)
+                    {
+                        <a class="attachment-card" asp-action="DownloadAttachment" asp-route-id="@file.Id">
+                            <i class="bi @file.Icon" aria-hidden="true"></i> @file.FileName
+                            <small>@((file.Size / 1024.0).ToString("N1")) KB</small><span>İndir</span>
+                        </a>
+                    }
+                    </div>
                     @if (!string.IsNullOrWhiteSpace(ownBody))
                     {
                         <div class="thread-body">@ownBody</div>
@@ -368,14 +386,15 @@
                     </div>
                     @if (m.IsIncoming)
                     {
-                        <form id="reply-@m.Id" class="thread-reply" asp-controller="Message" asp-action="CreateMessage" asp-antiforgery="true" method="post" hidden>
+                        <form id="reply-@m.Id" class="thread-reply" asp-controller="Message" asp-action="CreateMessage" asp-antiforgery="true" method="post" enctype="multipart/form-data" hidden>
+                            <input type="hidden" name="SubmissionId" value="@Guid.NewGuid()" />
                             <input type="hidden" name="replyId" value="@m.Id" />
                             <input type="hidden" name="ReceiverEmail" value="@m.SenderEmail" />
                             <input type="hidden" name="Subject" value="@m.ReplySubject" />
                             <div class="thread-meta">Kime: @m.SenderEmail</div>
-                            <label for="category-@m.Id">Kategori</label>
-                            <select id="category-@m.Id" name="CategoryId" required>
-                                <option value="">Kategori seçin</option>
+                            <label for="category-@m.Id">Kategori (İsteğe bağlı)</label>
+                            <select id="category-@m.Id" name="CategoryId">
+                                <option value="">Kategori seçilmedi</option>
                                 @foreach (var category in Model.Categories)
                                 {
                                     <option value="@category.Value" selected="@(category.Value == m.CategoryId?.ToString() ? "selected" : null)">@category.Text</option>
@@ -383,6 +402,7 @@
                             </select>
                             <label for="body-@m.Id">Yanıtınız</label>
                             <textarea id="body-@m.Id" name="MessageBody" maxlength="20000" required placeholder="Yanıtınızı yazın..."></textarea>
+                            <partial name="_AttachmentPicker" model="@(new List<MYAcademy_IdentityEmailProject.Models.AttachmentViewModel>())" />
                             <div class="d-flex flex-wrap gap-2">
                                 <button type="submit" class="thread-btn primary"><i class="bi bi-send"></i> Gönder</button>
                                 <button type="submit" class="thread-btn" formaction="@Url.Action("SaveDraft", "Message")" formnovalidate><i class="bi bi-save"></i> Taslak kaydet</button>
@@ -448,7 +468,7 @@
             page.querySelectorAll('.thread-reply').forEach(form => {
                 let submitting = false;
                 form.addEventListener('submit', e => {
-                    if (submitting) { e.preventDefault(); return; }
+                    if (submitting || e.defaultPrevented) { e.preventDefault(); return; }
                     submitting = true; setTimeout(() => form.querySelectorAll('button').forEach(b => b.disabled = true), 0);
                 });
                 window.addEventListener('pageshow', () => { submitting = false; form.querySelectorAll('button').forEach(b => b.disabled = false); });

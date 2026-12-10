@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MYAcademy_IdentityEmailProject.Context;
@@ -40,7 +40,7 @@ namespace MYAcademy_IdentityEmailProject.ViewComponents.MessageLayoutViewCompone
                     s.UserId == user.Id &&
                     (
                         s.Message.SenderId == user.Id ||
-                        s.Message.ReceiverId == user.Id
+                        (s.Message.ReceiverId == user.Id || s.Message.Recipients.Any(r => r.UserId == user.Id && r.DeliveryStatus == DeliveryStatus.Delivered))
                     ) &&
                     s.Message.Status == MessageStatus.Sent &&
                     !s.IsPermanentlyDeleted
@@ -54,7 +54,7 @@ namespace MYAcademy_IdentityEmailProject.ViewComponents.MessageLayoutViewCompone
             // Gelen kutusu
 
             var inboxMessages = activeMessages
-                .Where(s => s.Message.ReceiverId == user.Id);
+                .Where(s => !s.IsArchived && (s.Message.ReceiverId == user.Id || s.Message.Recipients.Any(r => r.UserId == user.Id && r.DeliveryStatus == DeliveryStatus.Delivered)));
 
             // Okunmamış mesaj sayısı
 
@@ -79,6 +79,8 @@ namespace MYAcademy_IdentityEmailProject.ViewComponents.MessageLayoutViewCompone
 
             model.TrashMessageCount = await ownedMessages
                 .CountAsync(s => s.IsDeleted);
+
+            model.ArchiveMessageCount = await activeMessages.CountAsync(s => s.IsArchived);
 
             // Kategori renkleri
 

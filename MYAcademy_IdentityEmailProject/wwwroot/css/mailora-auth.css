@@ -1,0 +1,146 @@
+/* Authentication only; the existing theme preference and component forms are retained. */
+.mailora-auth { --bg:#f7f7fc; --card:#fff; --text:#303348; --muted:#6b6e82; --border:#e5e3ee; --accent:#8b7fd6; --accent-dark:#6959b7; --lavender:#eeeafa; --rose:#fcebf0; --mint:#e8f5ee; --blue:#ecf2fc; --peach:#fbefdf; --danger:#a83258; --success:#276c51; background:radial-gradient(ellipse at 12% 15%, var(--auth-glow, #8b7fd612), transparent 48%), radial-gradient(ellipse at 88% 80%, var(--auth-glow, #8b7fd612), transparent 45%), var(--bg); color:var(--text); margin:0; min-height:100vh; min-height:100dvh; height:auto; overflow:auto; font-family:'Plus Jakarta Sans',sans-serif; }
+html[data-theme='dark'] .mailora-auth { --auth-glow:#a496eb0d; --bg:#1b1a28; --card:#242334; --text:#e7e5f1; --muted:#b6b2c9; --border:#444057; --accent:#a496eb; --accent-dark:#c7bcfa; --lavender:#342e4b; --rose:#412b3b; --mint:#263e36; --blue:#2a344a; --peach:#42372b; --danger:#f0b6c8; --success:#9cdbbb; }
+.mailora-auth *, .mailora-auth *::before, .mailora-auth *::after { box-sizing:border-box; }
+.mailora-auth .auth-bg { display:none; }
+.mailora-auth .auth-appearance { display:flex; justify-content:flex-end; align-items:center; width:100%; padding:20px clamp(16px, 3vw, 48px) 0; font-size:12px; color:var(--muted); }
+.mailora-auth .page { width:100%; max-width:520px; margin:0 auto; min-height:0; padding:30px 20px 24px; display:flex; flex-direction:column; gap:24px; }
+.mailora-auth .brand { display:flex; justify-content:center; align-items:center; gap:10px; color:var(--text); text-decoration:none; margin:0; }
+.mailora-auth .brand-logo { display:grid; place-items:center; width:40px; height:40px; border-radius:12px; background:var(--accent); color:#fff; box-shadow:none; }
+.mailora-auth .brand-name, .mailora-auth .brand > span:last-child { font-size:23px; font-weight:800; }
+.mailora-auth .card-x { width:100%; max-width:none; padding:30px; background:var(--card); color:var(--text); border:1px solid var(--border); border-radius:18px; box-shadow:0 12px 40px #29203e0a; animation:none; }
+.mailora-auth h1 { font-size:26px; line-height:1.3; letter-spacing:-.6px; margin:16px 0 10px; color:var(--text); }
+.mailora-auth .sub, .mailora-auth .form-head p { font-size:13px; line-height:1.75; color:var(--muted); margin:0 0 24px; }
+.mailora-auth .login-icon, .mailora-auth .mail-ic .circle { width:58px; height:58px; display:grid; place-items:center; background:var(--lavender); color:var(--accent-dark); border-radius:16px; box-shadow:none; font-size:26px; }
+.mailora-auth .login-icon { margin:0 auto 16px; }
+.mailora-auth .mail-ic { height:58px; width:58px; margin:0 auto 20px; }
+.mailora-auth .mail-ic .dot, .mailora-auth .mail-ic .badge-ic { display:none; }
+.mailora-auth .form-group, .mailora-auth .field { min-width:0; margin-bottom:18px; text-align:left; }
+.mailora-auth label, .mailora-auth .form-label { color:var(--text); font-size:12px; font-weight:600; }
+.mailora-auth .input-wrap { position:relative; min-width:0; }
+.mailora-auth :is(.form-input,.a-input,.email-input) { width:100%; min-width:0; height:48px; border:1px solid var(--border); border-radius:10px; background:var(--bg); color:var(--text); font:inherit; font-size:13px; padding:12px 44px; box-shadow:none; }
+.mailora-auth .email-input { padding:12px; }
+.mailora-auth :is(.form-input,.a-input,.email-input):focus { background:var(--card); border-color:var(--accent); }
+.mailora-auth input::placeholder { color:var(--muted); opacity:.85; }
+.mailora-auth .input-wrap > :is(.input-icon,.lead) { color:var(--muted); top:50%; transform:translateY(-50%); }
+.mailora-auth :is(.password-toggle,.eye-btn) { position:absolute; top:50%; right:6px; transform:translateY(-50%); width:36px; height:36px; display:grid; place-items:center; padding:0; border:0; border-radius:7px; background:transparent; color:var(--muted); }
+.mailora-auth :is(.password-toggle,.eye-btn):hover { background:var(--lavender); color:var(--text); }
+.mailora-auth .btn-primary-x { display:flex; align-items:center; justify-content:center; gap:9px; width:100%; min-height:48px; padding:12px 16px; border:1px solid var(--accent); border-radius:10px; background:#7260bd; color:#fff; font:inherit; font-size:13px; font-weight:700; box-shadow:none; text-decoration:none; }
+html[data-theme='dark'] .mailora-auth .btn-primary-x { background:#7967c7; border-color:#7967c7; }
+.mailora-auth .btn-primary-x:not(:disabled):hover { filter:brightness(.94); transform:none; box-shadow:0 4px 14px #7260bd20; }
+.mailora-auth .btn-primary-x:not(:disabled):active { filter:brightness(.88); box-shadow:none; }
+.mailora-auth button:disabled { opacity:.55; cursor:not-allowed; }
+.mailora-auth a, .mailora-auth .linkish { color:var(--accent-dark); }
+.mailora-auth .form-options { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; font-size:12px; }
+.mailora-auth .card-foot, .mailora-auth .form-foot { border-top:1px solid var(--border); padding-top:18px; margin-top:24px; font-size:12px; color:var(--muted); line-height:1.8; }
+.mailora-auth .page-foot { text-align:center; margin:0; padding:0; color:var(--muted); font-size:11px; }
+.mailora-auth :is(.server-summary,.validation-summary-errors,.verification-warning,.verification-info,.verification-success,.tip) { max-width:100%; padding:13px 14px; border:1px solid var(--border); border-radius:10px; font-size:12px; line-height:1.7; overflow-wrap:anywhere; box-shadow:none; }
+.mailora-auth :is(.server-summary,.validation-summary-errors,.verification-warning) { background:var(--rose); color:var(--danger); }
+.mailora-auth .verification-info, .mailora-auth .tip { background:var(--blue); color:var(--text); }
+.mailora-auth .verification-success { background:var(--mint); color:var(--success); }
+.mailora-auth .server-validation, .mailora-auth .field-validation-error { color:var(--danger); font-size:12px; line-height:1.6; overflow-wrap:anywhere; }
+.mailora-auth .server-summary:empty, .mailora-auth .validation-summary-valid { display:none; }
+.mailora-auth .input-validation-error { border-color:var(--danger); }
+.mailora-auth .server-summary ul { margin:0; padding-left:18px; }
+.mailora-auth .auth-page { max-width:1140px; width:100%; margin:0 auto; padding:28px 24px; min-height:0; }
+.mailora-auth .auth-card { width:100%; display:grid; grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr); border:1px solid var(--border); border-radius:18px; background:var(--card); box-shadow:none; overflow:hidden; }
+.mailora-auth .auth-brand { padding:40px 32px; background:var(--lavender); color:var(--text); display:flex; flex-direction:column; gap:24px; min-width:0; }
+.mailora-auth .auth-brand::before, .mailora-auth .auth-brand::after { display:none; }
+.mailora-auth .auth-brand .brand { justify-content:flex-start; }
+.mailora-auth .auth-brand h2 { font-size:32px; line-height:1.4; margin:0; }
+.mailora-auth .auth-brand h2 span { color:var(--accent-dark); }
+.mailora-auth .auth-brand p { margin:0; color:var(--muted); font-size:13px; line-height:1.8; }
+.mailora-auth .brand-kicker { font-size:11px; background:var(--card); color:var(--accent-dark); width:fit-content; border-radius:8px; padding:7px 10px; }
+.mailora-auth .features { padding:0; margin:0; list-style:none; }
+.mailora-auth .features li { display:flex; gap:12px; margin:20px 0; font-size:13px; }
+.mailora-auth .features .fi { color:var(--accent-dark); background:var(--card); }
+.mailora-auth .features small { display:block; color:var(--muted); font-size:11px; margin-top:5px; }
+.mailora-auth .brand-foot { margin-top:auto; color:var(--muted); font-size:11px; }
+.mailora-auth .auth-form-wrap { padding:34px; background:var(--card); min-width:0; }
+.mailora-auth .form-head h1 { margin-top:0; }
+.mailora-auth .form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 16px; }
+.mailora-auth .span-2 { grid-column:1 / -1; }
+.mailora-auth .hint, .mailora-auth .secure-note, .mailora-auth .auth-password-help { color:var(--muted); font-size:11px; line-height:1.7; }
+.mailora-auth .pw-box { background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:12px; }
+.mailora-auth .rules { color:var(--muted); }
+.mailora-auth .rules li.ok { color:var(--success); }
+.mailora-auth .terms { background:var(--bg); border-color:var(--border); }
+.mailora-auth .email-field { margin:20px 0 0; max-width:none; }
+.mailora-auth .otp { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:8px; width:100%; margin:24px 0 12px; }
+.mailora-auth .otp .sep { display:none; }
+.mailora-auth .otp input { width:100%; min-width:0; height:52px; border:1px solid var(--border); border-radius:10px; background:var(--bg); color:var(--text); font-size:23px; text-align:center; padding:0; box-shadow:none; }
+.mailora-auth .otp input:focus { border-color:var(--accent); background:var(--card); }
+.mailora-auth .timer { background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:12px; color:var(--text); }
+.mailora-auth .timer-row { display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; font-size:11px; }
+.mailora-auth .resend button { min-height:44px; color:var(--accent-dark); }
+.mailora-auth .error-code { font-size:clamp(56px,12vw,84px); line-height:1.15; color:var(--accent); font-weight:800; margin:12px 0; }
+.mailora-auth .error-actions { display:grid; gap:12px; }
+.mailora-auth .error-secondary { border:1px solid var(--border); border-radius:10px; padding:12px; text-align:center; }
+.mailora-auth .kvkk-panel { background:var(--card); color:var(--text); }
+.mailora-auth :is(input,select,button,a):focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
+.mailora-auth [hidden] { display:none !important; }
+@media (max-width:800px) {
+    .mailora-auth .auth-card { grid-template-columns:minmax(0,1fr); }
+    .mailora-auth .auth-brand { padding:24px; }
+    .mailora-auth .auth-brand > :not(.brand) { display:none; }
+}
+@media (max-width:480px) {
+    .mailora-auth .page, .mailora-auth .auth-page { padding:20px 14px; }
+    .mailora-auth .card-x, .mailora-auth .auth-form-wrap { padding:24px 18px; }
+    .mailora-auth .form-grid { grid-template-columns:minmax(0,1fr); }
+    .mailora-auth h1 { font-size:23px; }
+    .mailora-auth .otp { gap:6px; }
+    .mailora-auth .otp input { height:46px; font-size:21px; }
+}
+@media (prefers-reduced-motion:reduce) {
+    .mailora-auth *, .mailora-auth *::before, .mailora-auth *::after { animation:none !important; transition:none !important; scroll-behavior:auto !important; }
+}
+
+.mailora-auth { display:block; }
+.mailora-auth .k-dialog, .mailora-auth .k-head, .mailora-auth .k-body, .mailora-auth .k-foot { background:var(--card); color:var(--text); border-color:var(--border); }
+.mailora-auth .k-meta, .mailora-auth .k-toc, .mailora-auth .k-end { background:var(--bg); color:var(--muted); border-color:var(--border); }
+.mailora-auth .k-body p, .mailora-auth .k-body li, .mailora-auth .read-hint { color:var(--muted); }
+.mailora-auth .k-body h4 { color:var(--text); }
+.mailora-auth .auth-password-rules { padding-left:18px; margin:8px 0 0; }
+.mailora-auth .auth-request-id { font-size:11px; color:var(--muted); overflow-wrap:anywhere; }
+
+.mailora-auth .validation-summary-errors::before { content:"!"; display:inline-grid; place-items:center; width:20px; height:20px; border:1px solid currentColor; border-radius:50%; font-weight:800; margin-bottom:8px; }
+
+/* Authentication theme buttons share the existing Sidebar theme contract. */
+.mailora-auth .auth-theme-options { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; padding:4px; width:276px; max-width:100%; border:1px solid var(--border); border-radius:13px; background:var(--card); }
+.mailora-auth .auth-theme-options button { display:flex; align-items:center; justify-content:center; gap:5px; min-width:0; min-height:40px; padding:7px 6px; border:1px solid transparent; border-radius:9px; background:transparent; color:var(--muted); font:inherit; font-size:11px; cursor:pointer; }
+.mailora-auth .auth-theme-options button > i:first-child { font-size:15px; }
+.mailora-auth .auth-theme-options button:hover { background:var(--bg); color:var(--text); }
+.mailora-auth .auth-theme-options button[aria-pressed='true'] { background:var(--lavender); border-color:var(--accent); color:var(--accent-dark); font-weight:800; }
+.mailora-auth .auth-theme-options .theme-selected { width:12px; visibility:hidden; font-size:12px; }
+.mailora-auth .auth-theme-options [aria-pressed='true'] .theme-selected { visibility:visible; }
+.mailora-auth .btn-primary-x:disabled { opacity:1; background:var(--lavender); border-color:var(--border); color:var(--muted); box-shadow:none; filter:none; cursor:not-allowed; }
+.mailora-auth input:disabled { opacity:1; background:var(--lavender); color:var(--muted); cursor:not-allowed; }
+.mailora-auth input:autofill { color:var(--text); background:var(--card); }
+.mailora-auth input:-webkit-autofill { -webkit-text-fill-color:var(--text); caret-color:var(--text); -webkit-box-shadow:0 0 0 1000px var(--card) inset; }
+.mailora-auth .brand-logo { flex-shrink:0; width:42px; height:42px; }
+.mailora-auth .brand > span:last-child { letter-spacing:-.6px; }
+.mailora-auth.auth-login .page { max-width:510px; padding-top:clamp(22px, 4vh, 48px); gap:20px; }
+.mailora-auth .auth-tagline { margin:-9px 0 2px; text-align:center; color:var(--muted); font-size:12px; }
+.mailora-auth.auth-login .card-x { padding:30px 32px; }
+.mailora-auth.auth-login .card-x h1 { text-align:center; font-size:25px; margin:14px 0 8px; }
+.mailora-auth.auth-login .card-x > .sub { text-align:center; margin-bottom:24px; }
+.mailora-auth.auth-login .login-icon { width:52px; height:52px; border:1px solid var(--border); border-radius:15px; margin-bottom:12px; font-size:23px; }
+.mailora-auth.auth-login .form-label { display:block; margin-bottom:8px; }
+.mailora-auth.auth-login .form-options { margin:4px 0 20px; gap:10px; }
+.mailora-auth.auth-login .remember-me { display:flex; align-items:center; gap:8px; min-height:32px; }
+.mailora-auth.auth-login .remember-me input { appearance:auto; width:17px; height:17px; margin:0; accent-color:#7260bd; flex-shrink:0; }
+.mailora-auth.auth-login .remember-me input::after { content:none; }
+.mailora-auth.auth-login .remember-me label { margin:0; cursor:pointer; font-weight:500; }
+.mailora-auth.auth-login .forgot-password { font-size:12px; font-weight:600; }
+.mailora-auth.auth-login .verify-email-link { display:flex; align-items:center; justify-content:center; gap:8px; padding:10px; min-height:44px; margin-top:12px; border:1px solid transparent; border-radius:9px; font-size:12px; color:var(--accent-dark); background:transparent; text-decoration:none; }
+.mailora-auth.auth-login .verify-email-link:hover { background:var(--lavender); border-color:var(--border); text-decoration:underline; text-underline-offset:3px; }
+.mailora-auth.auth-login .card-foot { display:flex; justify-content:center; flex-wrap:wrap; gap:5px; margin-top:16px; padding-top:18px; text-align:center; }
+.mailora-auth.auth-login .card-foot a { font-weight:700; }
+.mailora-auth.auth-login .card-foot a:hover, .mailora-auth.auth-login .forgot-password:hover { text-decoration:underline; text-underline-offset:3px; }
+@media (max-width:480px) {
+    .mailora-auth .auth-appearance { padding-top:14px; }
+    .mailora-auth.auth-login .page { padding-top:22px; gap:18px; }
+    .mailora-auth.auth-login .card-x { padding:24px 20px; }
+    .mailora-auth.auth-login .card-x h1 { font-size:23px; }
+}

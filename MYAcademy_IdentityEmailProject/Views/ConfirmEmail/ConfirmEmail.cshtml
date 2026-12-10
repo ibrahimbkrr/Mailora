@@ -14,7 +14,8 @@
 
 </head>
 
-<body>
+<body class="mailora-auth">
+    <partial name="_AuthAppearance" />
 
     <div class="auth-bg" aria-hidden="true">
         <span class="g1"></span>
@@ -36,9 +37,7 @@
         </section>
 
         <div class="page-foot">
-            © 2026 Mailora ·
-            <i class="bi bi-lock-fill"></i>
-            Bağlantınız SSL ile korunur
+            © @DateTime.Now.Year Mailora · Mesajlarınız, bir arada.
         </div>
 
     </main>
@@ -51,6 +50,8 @@
     @await Component.InvokeAsync(
         "_ConfirmEmailScriptComponentPartial")
 
+    <script src="~/js/mailora-theme.js" asp-append-version="true"></script>
+    <script src="~/js/mailora-auth.js" asp-append-version="true"></script>
 </body>
 
 </html>

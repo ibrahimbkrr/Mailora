@@ -13,9 +13,12 @@ namespace MYAcademy_IdentityEmailProject.Controllers
             _logger = logger;
         }
 
+        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         public IActionResult Index()
         {
-            return View();
+            return User.Identity?.IsAuthenticated == true
+                ? RedirectToAction("Index", "Dashboard")
+                : RedirectToAction("SignIn", "Login");
         }
 
         public IActionResult Privacy()

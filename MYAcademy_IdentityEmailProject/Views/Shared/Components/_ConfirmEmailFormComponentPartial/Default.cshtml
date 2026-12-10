@@ -250,7 +250,7 @@
         <div class="otp"
              id="otp"
              role="group"
-             aria-label="6 haneli doğrulama kodu">
+             aria-label="6 haneli doğrulama kodu" aria-describedby="msg codeValidation">
 
             <input type="text"
                    inputmode="numeric"
@@ -294,7 +294,7 @@
 
         <!-- Backend hata mesajı -->
 
-        <span asp-validation-for="ConfirmCode"
+        <span asp-validation-for="ConfirmCode" id="codeValidation"
               class="server-validation">
         </span>
 

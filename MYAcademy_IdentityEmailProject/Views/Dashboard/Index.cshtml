@@ -1,4 +1,4 @@
-﻿@model MYAcademy_IdentityEmailProject.Models.DashboardViewModel
+@model MYAcademy_IdentityEmailProject.Models.DashboardViewModel
 @using System.Globalization
 @{
     Layout = "~/Views/MessageLayout/Index.cshtml";
@@ -7,15 +7,16 @@
     var tr = CultureInfo.GetCultureInfo("tr-TR");
     var inv = CultureInfo.InvariantCulture;
     var stats = new[] {
-        new { Label = "Gelen Kutusu", Count = Model.InboxCount, Icon = "bi-inbox", Action = "Inbox", Filter = "all", Color = "#7467C7", Bg = "#F1EEFC" },
-        new { Label = "Gönderilenler", Count = Model.SentCount, Icon = "bi-send", Action = "Sendbox", Filter = "all", Color = "#29966F", Bg = "#E6F6EE" },
-        new { Label = "Okunmamış", Count = Model.UnreadCount, Icon = "bi-envelope", Action = "Inbox", Filter = "unread", Color = "#487FC5", Bg = "#EAF1FC" },
-        new { Label = "Yıldızlı", Count = Model.StarredCount, Icon = "bi-star", Action = "Starred", Filter = "all", Color = "#A77D24", Bg = "#FFF5DE" },
-        new { Label = "Taslaklar", Count = Model.DraftCount, Icon = "bi-file-earmark-text", Action = "Drafts", Filter = "all", Color = "#B36A44", Bg = "#FCEFE5" },
-        new { Label = "Çöp Kutusu", Count = Model.TrashCount, Icon = "bi-trash3", Action = "Trash", Filter = "all", Color = "#C2476B", Bg = "#FDECF1" }
+        new { Label = "Gelen Kutusu", Count = Model.InboxCount, Icon = "bi-inbox", Action = "Inbox", Filter = "all", Tone = "purple" },
+        new { Label = "Gönderilenler", Count = Model.SentCount, Icon = "bi-send", Action = "Sendbox", Filter = "all", Tone = "green" },
+        new { Label = "Okunmamış", Count = Model.UnreadCount, Icon = "bi-envelope", Action = "Inbox", Filter = "unread", Tone = "purple" },
+        new { Label = "Yıldızlı Mesajlar", Count = Model.StarredCount, Icon = "bi-star", Action = "Starred", Filter = "all", Tone = "amber" },
+        new { Label = "Taslaklar", Count = Model.DraftCount, Icon = "bi-file-earmark-text", Action = "Drafts", Filter = "all", Tone = "blue" },
+        new { Label = "Arşiv", Count = Model.ArchiveCount, Icon = "bi-archive", Action = "Archive", Filter = "all", Tone = "neutral" },
+        new { Label = "Çöp Kutusu", Count = Model.TrashCount, Icon = "bi-trash3", Action = "Trash", Filter = "all", Tone = "rose" }
     };
     var categories = Model.Categories.Where(c => c.MessageCount > 0).ToList();
-    var uncategorized = Math.Max(0, Model.InboxCount - categories.Sum(c => c.MessageCount));
+    var uncategorized = Model.UncategorizedInboxCount;
     var chartCategories = categories.Select(c => new { Name = c.CategoryName, Count = c.MessageCount, Color = c.Color, Id = (int?)c.CategoryId }).ToList();
     if (uncategorized > 0)
         chartCategories.Add(new { Name = "Kategorisiz", Count = uncategorized, Color = "#B7B6C5", Id = (int?)null });
@@ -28,7 +29,7 @@
         segments.Add($"{c.Color} {position.ToString("0.######", inv)}% {end.ToString("0.######", inv)}%");
         position = end;
     }
-    var categoryGradient = segments.Count > 0 ? $"conic-gradient({string.Join(",", segments)})" : "#F1EEFC";
+    var categoryGradient = segments.Count > 0 ? $"conic-gradient({string.Join(",", segments)})" : "var(--lavender)";
     var maxActivity = Model.WeeklyActivity.Select(x => Math.Max(x.ReceivedCount, x.SentCount)).DefaultIfEmpty(0).Max();
     var axisStep = Math.Max(1, (int)Math.Ceiling(maxActivity / 4.0));
     var axisMax = axisStep * 4.0;
@@ -40,648 +41,156 @@
         return string.IsNullOrWhiteSpace(result) ? "?" : result.ToUpper(tr);
     }
 }
-<style>
-    .db-page {
-        --db-ink: #303348;
-        --db-muted: #71768a;
-        --db-border: #E7E5EF;
-        --db-purple: #7467C7;
-        padding: 24px;
-        width: 100%;
-        min-width: 0;
-        overflow: auto;
-        color: var(--db-ink);
-    }
-
-        .db-page * {
-            box-sizing: border-box;
-        }
-
-        .db-page a {
-            text-decoration: none;
-        }
-
-    .db-hero {
-        position: relative;
-        overflow: hidden;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 22px;
-        padding: 30px;
-        border: 1px solid #E2DAF5;
-        border-radius: 20px;
-        background: linear-gradient(115deg,#EDE8FB,#F8F5FF);
-        margin-bottom: 20px;
-    }
-
-        .db-hero::after {
-            content: "";
-            position: absolute;
-            right: -45px;
-            top: -100px;
-            width: 310px;
-            height: 310px;
-            border: 35px solid rgba(255,255,255,.38);
-            border-radius: 50%;
-            pointer-events: none;
-        }
-
-        .db-hero > * {
-            position: relative;
-            z-index: 1;
-        }
-
-    .db-eyebrow {
-        color: #7467A0;
-        font-weight: 700;
-        font-size: 11px;
-        letter-spacing: 1.6px;
-        margin-bottom: 9px;
-    }
-
-    .db-hero h1 {
-        margin: 0 0 8px;
-        font-size: clamp(22px,3vw,32px);
-        font-weight: 750;
-        overflow-wrap: anywhere;
-    }
-
-    .db-hero p {
-        margin: 0;
-        color: #74678F;
-        font-size: 13px;
-        line-height: 1.6;
-    }
-
-    .db-primary {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 8px;
-        padding: 12px 18px;
-        background: #7467C7;
-        border-radius: 11px;
-        color: white;
-        font-weight: 650;
-        font-size: 13px;
-        white-space: nowrap;
-    }
-
-        .db-primary:hover {
-            background: #6558B7;
-            color: white;
-        }
-
-    .db-stats {
-        display: grid;
-        grid-template-columns: repeat(3,minmax(0,1fr));
-        gap: 14px;
-        margin-bottom: 20px;
-    }
-
-    .db-stat, .db-panel {
-        background: #fff;
-        border: 1px solid var(--db-border);
-        border-radius: 16px;
-        min-width: 0;
-    }
-
-    .db-stat {
-        display: flex;
-        align-items: center;
-        gap: 14px;
-        padding: 19px;
-        color: var(--db-ink);
-        transition: transform .16s,border-color .16s;
-    }
-
-        .db-stat:hover {
-            transform: translateY(-2px);
-            border-color: #C9BEEB;
-            color: var(--db-ink);
-        }
-
-    .db-icon {
-        width: 46px;
-        height: 46px;
-        display: grid;
-        place-items: center;
-        border-radius: 13px;
-        flex: none;
-        font-size: 20px;
-        background: var(--tile-bg);
-        color: var(--tile-color);
-    }
-
-    .db-stat-number {
-        font-size: 27px;
-        font-weight: 750;
-        line-height: 1.15;
-        font-variant-numeric: tabular-nums;
-    }
-
-    .db-stat-label {
-        color: var(--db-muted);
-        font-size: 12px;
-        margin-top: 5px;
-    }
-
-    .db-stat-arrow {
-        color: #9995AB;
-        margin-left: auto;
-        font-size: 13px;
-    }
-
-    .db-panel {
-        padding: 22px;
-    }
-
-        .db-panel h2 {
-            font-size: 16px;
-            margin: 0;
-            font-weight: 750;
-        }
-
-    .db-sub {
-        color: var(--db-muted);
-        font-size: 12px;
-        margin: 6px 0 0;
-        line-height: 1.5;
-    }
-
-    .db-panel-head {
-        display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        flex-wrap: wrap;
-        gap: 12px;
-        margin-bottom: 20px;
-    }
-
-    .db-charts {
-        display: grid;
-        grid-template-columns: minmax(0,1.65fr) minmax(0,1fr);
-        gap: 16px;
-        margin-bottom: 20px;
-    }
-
-    .db-legend {
-        display: flex;
-        gap: 12px;
-        flex-wrap: wrap;
-        color: var(--db-muted);
-        font-size: 11px;
-    }
-
-        .db-legend span, .db-category-name {
-            display: flex;
-            align-items: center;
-            gap: 7px;
-        }
-
-    .db-dot {
-        width: 9px;
-        height: 9px;
-        border-radius: 50%;
-        display: inline-block;
-        flex: none;
-    }
-
-    .db-plot {
-        display: grid;
-        grid-template-columns: 32px minmax(0,1fr);
-        gap: 8px;
-    }
-
-    .db-axis {
-        height: 180px;
-        position: relative;
-        color: var(--db-muted);
-        font-size: 10px;
-    }
-
-        .db-axis span {
-            position: absolute;
-            right: 3px;
-            transform: translateY(50%);
-            font-variant-numeric: tabular-nums;
-        }
-
-    .db-plot-area {
-        min-width: 0;
-    }
-
-    .db-bars {
-        height: 180px;
-        position: relative;
-        display: grid;
-        grid-template-columns: repeat(7,minmax(0,1fr));
-        gap: 5px;
-        border-bottom: 1px solid var(--db-border);
-        background: repeating-linear-gradient(to top,transparent 0,transparent calc(25% - 1px),#EEEAF4 calc(25% - 1px),#EEEAF4 25%);
-    }
-
-    .db-bar-pair {
-        display: flex;
-        align-items: flex-end;
-        justify-content: center;
-        gap: 5px;
-        z-index: 1;
-        min-width: 0;
-    }
-
-    .db-bar {
-        display: block;
-        width: 30%;
-        max-width: 22px;
-        border-radius: 5px 5px 0 0;
-    }
-
-        .db-bar.incoming {
-            background: #8B7FD6;
-        }
-
-        .db-bar.outgoing {
-            background: #5CC09A;
-        }
-
-    .db-days {
-        display: grid;
-        grid-template-columns: repeat(7,minmax(0,1fr));
-        gap: 5px;
-        text-align: center;
-        padding-top: 10px;
-        color: var(--db-muted);
-        font-size: 11px;
-    }
-
-    .db-traffic-summary {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 16px;
-        border-top: 1px solid var(--db-border);
-        margin-top: 18px;
-        padding-top: 14px;
-        color: var(--db-muted);
-        font-size: 12px;
-    }
-
-        .db-traffic-summary strong {
-            color: var(--db-ink);
-        }
-
-    .db-ring {
-        display: grid;
-        place-items: center;
-        width: 150px;
-        height: 150px;
-        border-radius: 50%;
-        margin: 4px auto 20px;
-    }
-
-    .db-ring-center {
-        width: 116px;
-        height: 116px;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        background: white;
-        border-radius: 50%;
-    }
-
-        .db-ring-center strong {
-            font-size: 29px;
-            font-weight: 750;
-        }
-
-        .db-ring-center span {
-            font-size: 11px;
-            color: var(--db-muted);
-        }
-
-    .db-category-row {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 10px;
-        padding: 7px 0;
-        color: var(--db-muted);
-        font-size: 12px;
-    }
-
-        .db-category-row a {
-            color: inherit;
-        }
-
-            .db-category-row a:hover {
-                color: var(--db-purple);
-            }
-
-    .db-category-name {
-        min-width: 0;
-        overflow-wrap: anywhere;
-    }
-
-    .db-category-row strong {
-        color: var(--db-ink);
-        font-variant-numeric: tabular-nums;
-    }
-
-    .db-bottom {
-        display: grid;
-        grid-template-columns: minmax(0,2fr) minmax(0,1fr);
-        gap: 16px;
-    }
-
-    .db-link {
-        color: var(--db-purple);
-        font-size: 12px;
-        font-weight: 650;
-    }
-
-    .db-message {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        padding: 14px 0;
-        border-top: 1px solid var(--db-border);
-        color: var(--db-ink);
-        min-width: 0;
-    }
-
-        .db-message:hover {
-            color: var(--db-purple);
-        }
-
-    .db-avatar {
-        width: 40px;
-        height: 40px;
-        border-radius: 50%;
-        background: #F1EEFC;
-        color: var(--db-purple);
-        flex: none;
-        display: grid;
-        place-items: center;
-        font-size: 13px;
-        font-weight: 700;
-        overflow: hidden;
-    }
-
-        .db-avatar img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-        }
-
-    .db-message-text {
-        flex: 1;
-        min-width: 0;
-    }
-
-        .db-message-text strong, .db-message-text small {
-            display: block;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-
-        .db-message-text strong {
-            font-size: 13px;
-            font-weight: 550;
-        }
-
-    .db-message.unread .db-message-text strong {
-        font-weight: 750;
-    }
-
-    .db-message-text small {
-        font-size: 12px;
-        color: var(--db-muted);
-        margin-top: 4px;
-    }
-
-    .db-date {
-        font-size: 11px;
-        color: var(--db-muted);
-        white-space: nowrap;
-    }
-
-    .db-empty {
-        text-align: center;
-        color: var(--db-muted);
-        padding: 25px 10px;
-        font-size: 13px;
-    }
-
-        .db-empty i {
-            display: block;
-            font-size: 28px;
-            margin-bottom: 9px;
-            color: #A79AD8;
-        }
-
-    .db-page a:focus-visible {
-        outline: 2px solid #7467C7;
-        outline-offset: 3px;
-    }
-
-    @@media (min-width:1500px) {
-        .db-stats {
-            grid-template-columns: repeat(6,minmax(0,1fr));
-        }
-
-        .db-stat {
-            padding: 14px;
-            gap: 9px;
-        }
-
-        .db-stat-arrow {
-            display: none;
-        }
-    }
-
-    @@media (max-width:1100px) {
-        .db-charts, .db-bottom {
-            grid-template-columns: 1fr;
-        }
-    }
-
-    @@media (max-width:650px) {
-        .db-page {
-            padding: 12px;
-        }
-
-        .db-hero {
-            align-items: flex-start;
-            flex-direction: column;
-            padding: 20px;
-        }
-
-        .db-stats {
-            grid-template-columns: repeat(2,minmax(0,1fr));
-            gap: 9px;
-        }
-
-        .db-stat {
-            padding: 12px;
-            gap: 9px;
-        }
-
-        .db-icon {
-            width: 34px;
-            height: 34px;
-            font-size: 16px;
-        }
-
-        .db-stat-number {
-            font-size: 22px;
-        }
-
-        .db-stat-arrow {
-            display: none;
-        }
-
-        .db-panel {
-            padding: 16px;
-        }
-
-        .db-date {
-            white-space: normal;
-            text-align: right;
-            max-width: 65px;
-        }
-    }
-
-    @@media (max-width:340px) {
-        .db-stats {
-            grid-template-columns: 1fr;
-        }
-    }
-
-    @@media (prefers-reduced-motion:reduce) {
-        .db-stat {
-            transition: none;
-        }
-    }
-</style>
 <section class="db-page" aria-label="Dashboard">
-    <div class="db-hero">
-        <div>
-            <div class="db-eyebrow">MAILORA · GENEL BAKIŞ</div>
-            <h1>Hoş geldin, @Model.FullName!</h1>
-            <p>Mesajlarını yönet, iletişimde kal ve gelen kutunu kontrol et.</p>
+    <header class="db-hero">
+        <div class="db-welcome-copy">
+            <p class="db-eyebrow">MAILORA · GENEL BAKIŞ</p>
+            <h1><span>Hoş geldin,</span> @Model.FullName</h1>
+            <p class="db-intro">İletişiminin tamamı, tek bir yerde. Gelen kutuna ve son hareketlerine göz at.</p>
+            <a class="db-welcome-status" asp-controller="Message" asp-action="Inbox" asp-route-filter="unread">
+                <i class="bi bi-envelope" aria-hidden="true"></i>
+                <span><strong>@Model.UnreadCount.ToString("N0", tr)</strong> okunmamış mesaj</span>
+                <i class="bi bi-arrow-right" aria-hidden="true"></i>
+            </a>
         </div>
-        <a class="db-primary" asp-controller="Message" asp-action="CreateMessage"><i class="bi bi-pencil-square"></i> Yeni Mesaj</a>
-    </div>
-    <div class="db-stats">
+        <a class="db-primary" asp-controller="Message" asp-action="CreateMessage"><i class="bi bi-pencil-square" aria-hidden="true"></i> Yeni Mesaj</a>
+    </header>
+
+    <nav class="db-stats" aria-label="Mesaj klasörleri ve istatistikleri">
         @foreach (var stat in stats)
         {
-            <a class="db-stat" asp-controller="Message" asp-action="@stat.Action" asp-route-filter="@(stat.Action == "Inbox" ? stat.Filter : null)">
-                <span class="db-icon" style="--tile-bg:@stat.Bg;--tile-color:@stat.Color"><i class="bi @stat.Icon" aria-hidden="true"></i></span>
-                <div><div class="db-stat-number">@stat.Count.ToString("N0", tr)</div><div class="db-stat-label">@stat.Label</div></div>
-                <i class="bi bi-chevron-right db-stat-arrow" aria-hidden="true"></i>
+            <a class="db-stat db-tone-@stat.Tone" asp-controller="Message" asp-action="@stat.Action" asp-route-filter="@(stat.Action == "Inbox" ? stat.Filter : null)">
+                <span class="db-stat-top">
+                    <span class="db-icon"><i class="bi @stat.Icon" aria-hidden="true"></i></span>
+                    <i class="bi bi-arrow-up-right db-stat-arrow" aria-hidden="true"></i>
+                </span>
+                <strong class="db-stat-number">@stat.Count.ToString("N0", tr)</strong>
+                <span class="db-stat-label">@stat.Label</span>
             </a>
         }
-    </div>
+    </nav>
+
     <div class="db-charts">
-        <section class="db-panel">
-            <div class="db-panel-head">
-                <div><h2>Mesaj Trafiği</h2><p class="db-sub">Son 7 günlük aktif mesajlar · UTC</p></div>
-                <div class="db-legend"><span><i class="db-dot" style="background:#8B7FD6"></i> Gelen</span><span><i class="db-dot" style="background:#5CC09A"></i> Gönderilen</span></div>
-            </div>
-            <div class="db-plot">
-                <div class="db-axis" aria-hidden="true">
-                    @for (int i = 0; i <= 4; i++)
-                    {
-                        <span style="bottom:@Percent(i * 25)">@(i * (long)axisStep)</span>
-                    }
-                </div>
-                <div class="db-plot-area">
-                    <div class="db-bars" role="group" aria-label="Günlük mesaj trafiği">
-                        @foreach (var day in Model.WeeklyActivity)
+        <section class="db-panel db-traffic" aria-labelledby="trafficTitle">
+            <header class="db-panel-head">
+                <div><h2 id="trafficTitle">Mesaj trafiği</h2><p class="db-sub">Son 7 gün · Aktif mesajlar · UTC</p></div>
+                <div class="db-legend"><span><i class="db-dot incoming" aria-hidden="true"></i> Gelen</span><span><i class="db-dot outgoing" aria-hidden="true"></i> Gönderilen</span></div>
+            </header>
+            @if (maxActivity == 0)
+            {
+                <div class="db-empty db-traffic-empty"><i class="bi bi-bar-chart" aria-hidden="true"></i><strong>Son 7 günde hareket yok</strong><span>Son yedi günde aktif gelen veya gönderilen mesaj bulunmuyor.</span></div>
+            }
+            else
+            {
+                <div class="db-plot">
+                    <div class="db-axis" aria-hidden="true">
+                        @for (int i = 0; i <= 4; i++)
                         {
-                            <div class="db-bar-pair" role="img" aria-label="@day.Day: @day.ReceivedCount gelen, @day.SentCount gönderilen" title="@day.Day: @day.ReceivedCount gelen, @day.SentCount gönderilen">
-                                <span class="db-bar incoming" style="height:@Percent(day.ReceivedCount * 100.0 / axisMax)"></span>
-                                <span class="db-bar outgoing" style="height:@Percent(day.SentCount * 100.0 / axisMax)"></span>
-                            </div>
+                            <span style="bottom:@Percent(i * 25)">@(i * (long)axisStep)</span>
                         }
                     </div>
-                    <div class="db-days" aria-hidden="true">@foreach (var day in Model.WeeklyActivity) {
-                    <span>@day.Day</span>
-                                        }
-</div>
+                    <div class="db-plot-area">
+                        <div class="db-bars" role="group" aria-label="Son yedi günlük gelen ve gönderilen mesaj sayıları">
+                            @foreach (var day in Model.WeeklyActivity)
+                            {
+                                <div class="db-bar-pair" tabindex="0" role="img" aria-label="@day.Day: @day.ReceivedCount gelen, @day.SentCount gönderilen" title="@day.Day: @day.ReceivedCount gelen, @day.SentCount gönderilen">
+                                    <span class="db-bar incoming" style="height:@Percent(day.ReceivedCount * 100.0 / axisMax)" aria-hidden="true"></span>
+                                    <span class="db-bar outgoing" style="height:@Percent(day.SentCount * 100.0 / axisMax)" aria-hidden="true"></span>
+                                    <span class="db-bar-tooltip" aria-hidden="true">@day.Day · Gelen: @day.ReceivedCount · Gönderilen: @day.SentCount</span>
+                                </div>
+                            }
+                        </div>
+                        <div class="db-days" aria-hidden="true">
+                            @foreach (var day in Model.WeeklyActivity) { <span>@day.Day</span> }
+                        </div>
+                    </div>
                 </div>
+            }
+            <div class="db-traffic-summary">
+                <div><span>Son 7 gün gelen</span><strong>@Model.WeeklyActivity.Sum(x => x.ReceivedCount).ToString("N0", tr)</strong></div>
+                <div><span>Son 7 gün gönderilen</span><strong>@Model.WeeklyActivity.Sum(x => x.SentCount).ToString("N0", tr)</strong></div>
             </div>
-            <div class="db-traffic-summary"><span>Gelen: <strong>@Model.WeeklyActivity.Sum(x => x.ReceivedCount)</strong></span><span>Gönderilen: <strong>@Model.WeeklyActivity.Sum(x => x.SentCount)</strong></span></div>
         </section>
-        <section class="db-panel">
-            <div class="db-panel-head"><div><h2>Kategori Dağılımı</h2><p class="db-sub">Aktif gelen kutusu mesajları</p></div></div>
-            <div class="db-ring" style="background:@categoryGradient" role="img" aria-label="Kategori dağılımı: @categoryTotal mesaj">
-                <div class="db-ring-center"><strong>@categoryTotal</strong><span>Mesaj</span></div>
+
+        <section class="db-panel db-distribution" aria-labelledby="categoryTitle">
+            <header class="db-panel-head"><div><h2 id="categoryTitle">Kategori dağılımı</h2><p class="db-sub">Aktif gelen kutusunun dağılımı</p></div><i class="bi bi-pie-chart db-heading-icon" aria-hidden="true"></i></header>
+            <div class="db-ring" style="background:@categoryGradient" role="img" aria-label="Kategori dağılımı: @categoryTotal mesaj. Ayrıntılar aşağıdaki listede.">
+                <div class="db-ring-center"><strong>@categoryTotal.ToString("N0", tr)</strong><span>Toplam mesaj</span></div>
             </div>
             @if (chartCategories.Count == 0)
             {
-                <p class="db-empty">Henüz kategori verisi yok.</p>
+                <div class="db-empty"><strong>Henüz dağılım yok</strong><span>Gelen kutuna mesaj ulaştığında kategoriler burada görünecek.</span></div>
             }
-            @foreach (var category in chartCategories)
+            else
             {
-                <div class="db-category-row">
-                    @if (category.Id.HasValue)
+                <div class="db-category-list" role="region" aria-label="Kategori sayıları ve yüzdeleri" tabindex="0">
+                    @foreach (var category in chartCategories)
                     {
-                        <a class="db-category-name" asp-controller="Message" asp-action="Inbox" asp-route-categoryId="@category.Id"><i class="db-dot" style="background:@category.Color"></i>@category.Name</a>
+                        <div class="db-category-row">
+                            @if (category.Id.HasValue)
+                            {
+                                <a class="db-category-name" title="@category.Name" asp-controller="Message" asp-action="Inbox" asp-route-categoryId="@category.Id"><i class="db-dot" style="background:@category.Color" aria-hidden="true"></i><span>@category.Name</span></a>
+                            }
+                            else
+                            {
+                                <a class="db-category-name" title="@category.Name" asp-controller="Message" asp-action="Inbox" asp-route-categoryId="0"><i class="db-dot" style="background:@category.Color" aria-hidden="true"></i><span>@category.Name</span></a>
+                            }
+                            <span class="db-category-value"><strong>@category.Count.ToString("N0", tr)</strong><small>%@((categoryTotal == 0 ? 0 : category.Count * 100.0 / categoryTotal).ToString("0.#", tr))</small></span>
+                        </div>
                     }
-                    else
-                    {
-                        <span class="db-category-name"><i class="db-dot" style="background:@category.Color"></i>@category.Name</span>
-                    }
-                    <strong>@category.Count</strong>
                 </div>
             }
         </section>
     </div>
+
     <div class="db-bottom">
-        <section class="db-panel">
-            <div class="db-panel-head"><div><h2>Son Gelen Mesajlar</h2><p class="db-sub">Gelen kutundaki en yeni 5 mesaj</p></div><a class="db-link" asp-controller="Message" asp-action="Inbox">Tümünü gör <i class="bi bi-arrow-right"></i></a></div>
+        <section class="db-panel db-recent-panel" aria-labelledby="recentTitle">
+            <header class="db-panel-head"><div><h2 id="recentTitle">Son gelen mesajlar</h2><p class="db-sub">Gelen kutundaki en yeni 5 mesaj</p></div><a class="db-link" asp-controller="Message" asp-action="Inbox">Tümünü gör <i class="bi bi-arrow-right" aria-hidden="true"></i></a></header>
             @if (Model.RecentMessages.Count == 0)
             {
-                <div class="db-empty"><i class="bi bi-inbox"></i>Henüz gelen mesaj yok.</div>
+                <div class="db-empty"><i class="bi bi-inbox" aria-hidden="true"></i><strong>Gelen kutun henüz boş</strong><span>Yeni mesajların burada listelenecek.</span></div>
             }
-            @foreach (var message in Model.RecentMessages)
-            {
-                <a class="db-message @(!message.IsRead ? "unread" : "")" asp-controller="Message" asp-action="Detail" asp-route-id="@message.MessageId">
-                    <span class="db-avatar">
-                        @if (!string.IsNullOrWhiteSpace(message.SenderImageUrl))
-                        {
-                            <img src="@message.SenderImageUrl" alt="" loading="lazy" />
-                        }
-                        else
-                        {
-
-                            @Initials(message.SenderName)
-                        }
-                    </span>
-                    <div class="db-message-text"><strong>@message.SenderName</strong><small>@(string.IsNullOrWhiteSpace(message.Subject) ? "(Konu yok)" : message.Subject)</small></div>
-                    @if (!message.IsRead)
-                    {
-                        <span class="db-dot" style="background:#8B7FD6" title="Okunmamış" aria-label="Okunmamış"></span>
-                    }
-                    <span class="db-date">@(message.SentDate?.ToString("dd MMM HH:mm", tr) ?? "—")</span>
-                </a>
-            }
-        </section>
-        <section class="db-panel">
-            <div class="db-panel-head"><div><h2>Gelen Kutusu Durumu</h2><p class="db-sub">Mesajların okunma oranı</p></div></div>
-            <div class="db-ring" style="background:conic-gradient(#5CC09A 0 @Percent(readPercent), #F1EEFC @Percent(readPercent) 100%)" role="img" aria-label="Okunma oranı yüzde @readPercent">
-                <div class="db-ring-center"><strong>%@readPercent</strong><span>Okundu</span></div>
+            <div class="db-message-list">
+                @foreach (var message in Model.RecentMessages)
+                {
+                    <a class="db-message @(!message.IsRead ? "unread" : "")" asp-controller="Message" asp-action="Detail" asp-route-id="@message.MessageId">
+                        <span class="db-avatar">
+                            @if (!string.IsNullOrWhiteSpace(message.SenderImageUrl))
+                            {
+                                <img src="@message.SenderImageUrl" alt="" loading="lazy" width="40" height="40" />
+                            }
+                            else
+                            {
+                                @Initials(message.SenderName)
+                            }
+                        </span>
+                        <span class="db-message-text"><strong>@message.SenderName</strong><span class="db-message-subject">@(string.IsNullOrWhiteSpace(message.Subject) ? "(Konu yok)" : message.Subject)</span></span>
+                        <span class="db-message-meta">
+                            @if (!string.IsNullOrWhiteSpace(message.CategoryName)) { var matchingCategories = Model.Categories.Where(c => c.CategoryName == message.CategoryName).ToList();
+                                var badgeColor = matchingCategories.Count == 1 ? matchingCategories[0].Color : "#B7B6C5";
+                                <span class="mailora-category" style="--ml-category-color:@badgeColor" title="@message.CategoryName"><span class="category-text">@message.CategoryName</span></span> }
+                            <span class="db-message-status"><i class="bi @(message.IsRead ? "bi-envelope-open" : "bi-envelope-fill")" aria-hidden="true"></i> @(message.IsRead ? "Okundu" : "Okunmadı")</span>
+                            <time class="db-date" datetime="@(message.SentDate?.ToString("O", inv))">@(message.SentDate?.ToString("dd MMM HH:mm", tr) ?? "—")</time>
+                        </span>
+                    </a>
+                }
             </div>
-            <div class="db-category-row"><span class="db-category-name"><i class="db-dot" style="background:#5CC09A"></i>Okunan</span><strong>@Model.ReadCount</strong></div>
-            <div class="db-category-row"><a class="db-category-name" asp-controller="Message" asp-action="Inbox" asp-route-filter="unread"><i class="db-dot" style="background:#D9D0F7"></i>Okunmamış</a><strong>@Model.UnreadCount</strong></div>
+        </section>
+        <section class="db-panel db-read-panel" aria-labelledby="readTitle">
+            <header class="db-panel-head"><div><h2 id="readTitle">Okunma durumu</h2><p class="db-sub">Aktif gelen kutusundaki mesajlar</p></div><i class="bi bi-envelope-check db-heading-icon" aria-hidden="true"></i></header>
+            <div class="db-read-value"><strong>%@readPercent</strong><span>okunma oranı</span></div>
+            <div class="db-read-progress" role="progressbar" aria-label="Mesajların okunma oranı" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@readPercent">
+                <span style="width:@Percent(readPercent)"></span>
+            </div>
+            <dl class="db-read-counts">
+                <div><dt><i class="bi bi-envelope-open" aria-hidden="true"></i> Okunan</dt><dd>@Model.ReadCount.ToString("N0", tr)</dd></div>
+                <div><dt><a asp-controller="Message" asp-action="Inbox" asp-route-filter="unread"><i class="bi bi-envelope" aria-hidden="true"></i> Okunmamış</a></dt><dd>@Model.UnreadCount.ToString("N0", tr)</dd></div>
+            </dl>
             @if (Model.InboxCount == 0)
             {
                 <p class="db-sub">Henüz gelen mesaj bulunmuyor.</p>
             }
+            <a class="db-link db-read-link" asp-controller="Message" asp-action="Inbox" asp-route-filter="unread">Okunmamış mesajları aç <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
         </section>
     </div>
 </section>
