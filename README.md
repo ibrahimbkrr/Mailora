@@ -232,7 +232,7 @@ Keep the secret stable across restarts/instances; changing it invalidates outsta
 
 ### Production Environment Variables
 
-Use environment variables or App Service Configuration; double underscores separate configuration sections.
+Use environment variables or your hosting platform's configuration settings; double underscores separate configuration sections.
 | Environment variable | Purpose / requirement |
 | --- | --- |
 | `ASPNETCORE_ENVIRONMENT` | Set to `Production` for production hosting |
@@ -278,7 +278,7 @@ Development files default to `App_Data/attachments/` and `wwwroot/uploads/profil
 
 ## Deployment Requirements
 
-Azure deployment is planned, not completed: Azure App Service, Azure SQL Database, a compatible .NET 10 runtime, SMTP provider, persistent file storage and WebSocket support for SignalR. No live demo is available.
+Mailora is shared on GitHub as a personal portfolio and educational project. There is currently no live demo URL. Hosting requires a compatible .NET 10 runtime, SQL Server, an SMTP provider, persistent file storage and WebSocket support for SignalR.
 
 - **Storage:** Outside Development, configure three absolute, separate, non-overlapping, writable persistent paths outside the application content root. Symlink/reparse-point directories are rejected. Attachments and keys must stay outside the public web root; only profile images are served statically.
 - **Data Protection:** The custom key ring uses application name `Mailora`. Filesystem persistence does not itself encrypt keys at rest; set restrictive permissions, at-rest protection and protected backups. Keep keys and the application name stable to preserve cookies/reset tokens.
